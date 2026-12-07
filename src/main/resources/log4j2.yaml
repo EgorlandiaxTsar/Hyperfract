@@ -1,0 +1,27 @@
+Configuration:
+  shutdownHook: enable
+  Appenders:
+    Console:
+      name: stdout
+      target: SYSTEM_OUT
+      PatternLayout:
+        pattern: "%style{%d{yyyy-MM-dd}}{bright_magenta} %style{%d{HH:mm:ss.SSS}}{cyan}%style{%d{XXX}}{white} [%highlight{%-5p}{FATAL=bg_black red bold,ERROR=bg_red black bold,WARN=bg_yellow black bold,INFO=bg_green black bold,DEBUG=bg_blue black bold,TRACE=bg_magenta black bold}] [%-64replace{%c{1.}%style{:%L}{white}}{}{}] [%-32replace{%style{@%t}{blue}}{}{}] : %m%n%ex{full}"
+        disableAnsi: false
+    RollingFile:
+      name: rollout
+      fileName: log/app.log
+      filePattern: "log/app.%d{yyyy-MM-dd}.log"
+      ignoreExceptions: false
+      PatternLayout:
+        pattern: "%d{yyyy-MM-dd} %d{HH:mm:ss.SSS}%d{XXX} [%-5p] [%-64replace{%c{1.}:%L}{}{}] [%-32replace{@%t}{}{}] : %m%n%ex{full}"
+        disableAnsi: false
+      Policies:
+        TimeBasedTriggeringPolicy: {}
+  Loggers:
+    Root:
+      level: trace
+      AppenderRef:
+        - ref: stdout
+          level: trace
+        - ref: rollout
+          level: trace

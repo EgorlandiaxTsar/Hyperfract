@@ -1,0 +1,4 @@
+package com.egorgoncharov.hyperfract.shader;
+
+public record Shader(String path, ShaderType type, ShaderFormat format) {
+}
