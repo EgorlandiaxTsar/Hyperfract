@@ -28,7 +28,7 @@ public class Configuration {
         private BidimensionalConfig bidimensional = new BidimensionalConfig();
         private TridimensionalConfig tridimensional = new TridimensionalConfig();
         @BoundedClass
-        private Map<Class<? extends Fractal<?>>, KeyCombination> fractalMapping = new LinkedHashMap<>();
+        private Map<Class<? extends Fractal<?>>, Map<String, String>> fractals;
     }
 
     @Getter
@@ -55,6 +55,8 @@ public class Configuration {
         private KeyCombination right = KeyCombination.parse("D");
         private KeyCombination up = KeyCombination.parse("Space");
         private KeyCombination down = KeyCombination.parse("Shift");
+        private KeyCombination speedModifier = KeyCombination.parse("V");
+        private KeyCombination fovModifier = KeyCombination.parse("F");
     }
 }
 

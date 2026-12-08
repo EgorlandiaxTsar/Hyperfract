@@ -1,7 +1,7 @@
 package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
 import com.egorgoncharov.hyperfract.fractal.Fractal;
-import com.egorgoncharov.hyperfract.rendering.state.ViewState3D;
+import com.egorgoncharov.hyperfract.rendering.state.tridimensional.ViewState3D;
 import org.joml.Quaterniondc;
 import org.joml.Vector3dc;
 
@@ -15,4 +15,6 @@ public interface Fractal3D<T extends ViewState3D> extends Fractal<T> {
     void zoomFovBy(BigDecimal delta);
 
     void stepBy(BigDecimal delta);
+
+    void scaleSpeedBy(double factor);
 }

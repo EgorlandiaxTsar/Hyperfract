@@ -1,4 +1,4 @@
-package com.egorgoncharov.hyperfract.shader;
+package com.egorgoncharov.hyperfract.rendering.shader;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

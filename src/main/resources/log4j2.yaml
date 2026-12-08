@@ -22,6 +22,6 @@ Configuration:
       level: trace
       AppenderRef:
         - ref: stdout
-          level: trace
+          level: debug
         - ref: rollout
-          level: trace
+          level: debug

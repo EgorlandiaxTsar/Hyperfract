@@ -1,26 +1,26 @@
 hyperfract:
   graphics-mapping:
     windows:
-      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
-#      1: "com.egorgoncharov.hyperfract.rendering.DirectX12Renderer"
-#      2: "com.egorgoncharov.hyperfract.rendering.VulkanRenderer"
-#      3: "com.egorgoncharov.hyperfract.rendering.OpenGLRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.DirectX12Renderer"
+      2: "com.egorgoncharov.hyperfract.rendering.renderer.VulkanRenderer"
+#      3: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
     osx:
-      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
-#      1: "com.egorgoncharov.hyperfract.rendering.MetalRenderer"
-#      2: "com.egorgoncharov.hyperfract.rendering.VulkanRenderer"
-#      3: "com.egorgoncharov.hyperfract.rendering.OpenGLRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.MetalRenderer"
+      2: "com.egorgoncharov.hyperfract.rendering.renderer.VulkanRenderer"
+#      3: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
     linux:
-      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
-#      1: "com.egorgoncharov.hyperfract.rendering.VulkanRenderer"
-#      2: "com.egorgoncharov.hyperfract.rendering.OpenGLRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
+      1: "com.egorgoncharov.hyperfract.rendering.renderer.VulkanRenderer"
+#      2: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
     freebsd:
-      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
-#      1: "com.egorgoncharov.hyperfract.rendering.VulkanRenderer"
-#      2: "com.egorgoncharov.hyperfract.rendering.OpenGLRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
+      1: "com.egorgoncharov.hyperfract.rendering.renderer.VulkanRenderer"
+#      2: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
     solaris:
       1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
-#      1: "com.egorgoncharov.hyperfract.rendering.OpenGLRenderer"
+#      1: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
   controls:
     reset: R
     bidimensional:
@@ -29,23 +29,41 @@ hyperfract:
       rotate-forward: Q
       rotate-backward: E
     tridimensional:
-      sensitivity: 0.003
-      scroll-sensitivity: 0.1
-      movement-speed: 2.5
+      sensitivity: 0.0010
+      scroll-sensitivity: 0.025
+      movement-speed: 1.5
       forward: W
       backward: S
       left: A
       right: D
       up: Space
       down: Shift
-    fractal-mapping:
-      # "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbrotFractal": Shift+1
-      # "com.egorgoncharov.hyperfract.fractal.bidimensional.Klein2DFractal": Shift+2
-      # "com.egorgoncharov.hyperfract.fractal.bidimensional.SierpinskiCarpetFractal": Shift+3
-      # "com.egorgoncharov.hyperfract.fractal.bidimensional.JuliaSetFractal": Shift+4
-      # "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbulbFractal": Shift+5
-      # "com.egorgoncharov.hyperfract.fractal.tridimensional.Klein3DFractal": Shift+6
-      # "com.egorgoncharov.hyperfract.fractal.tridimensional.MengerFractal": Shift+7
-      "com.egorgoncharov.hyperfract.fractal.test.Mock1Fractal": Shift+1
-      "com.egorgoncharov.hyperfract.fractal.test.Mock2Fractal": Shift+2
-      "com.egorgoncharov.hyperfract.fractal.test.Mock3Fractal": Shift+3
+      speed-modifier: V
+      fov-modifier: F
+    fractals:
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbrotFractal":
+        activation-key: Shift+1
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.KleinFractal2D":
+        activation-key: Shift+2
+        morph-sensitivity: 0.0015
+        morph-modifier: Shift
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.SierpinskiCarpetFractal":
+        activation-key: Shift+3
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.JuliaFractal":
+        activation-key: Shift+4
+        morph-sensitivity: 0.0015
+        morph-modifier: Shift
+      "com.egorgoncharov.hyperfract.fractal.tridimensional.MandelbulbFractal":
+        activation-key: Shift+5
+        power-modifier: X
+      "com.egorgoncharov.hyperfract.fractal.tridimensional.KleinFractal3D":
+        activation-key: Shift+6
+        fold-modifier: X
+      "com.egorgoncharov.hyperfract.fractal.tridimensional.MengerFractal":
+        activation-key: Shift+7
+        hole-modifier: X
+        twist-modifier: Z
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.PlaygroundFractal2D":
+        activation-key: Shift+8
+      "com.egorgoncharov.hyperfract.fractal.tridimensional.PlaygroundFractal3D":
+        activation-key: Shift+9

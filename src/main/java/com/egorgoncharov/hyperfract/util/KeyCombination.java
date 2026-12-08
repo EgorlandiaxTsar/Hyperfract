@@ -37,20 +37,26 @@ public record KeyCombination(int key, int requiredMods) {
         int mainKey = GLFW_KEY_UNKNOWN;
         for (int i = 0; i < parts.length; i++) {
             String token = parts[i].trim().toUpperCase(Locale.ROOT);
-            boolean isLast = (i == parts.length - 1);
-            if (!isLast) {
-                switch (token) {
-                    case "SHIFT" -> mods |= GLFW_MOD_SHIFT;
-                    case "CTRL", "CONTROL" -> mods |= GLFW_MOD_CONTROL;
-                    case "ALT" -> mods |= GLFW_MOD_ALT;
-                    case "SUPER", "CMD", "WIN" -> mods |= GLFW_MOD_SUPER;
-                    default -> throw new IllegalArgumentException("Unknown modifier in key combination: " + token);
-                }
-            } else {
+            int modFlag = resolveModifierFlag(token);
+            if (modFlag != 0) {
+                mods |= modFlag;
+            } else if (i == parts.length - 1) {
                 mainKey = resolveKeyCode(token);
+            } else {
+                throw new IllegalArgumentException("Unknown modifier in key combination: " + token);
             }
         }
         return new KeyCombination(mainKey, mods);
+    }
+
+    private static int resolveModifierFlag(String token) {
+        return switch (token) {
+            case "SHIFT" -> GLFW_MOD_SHIFT;
+            case "CTRL", "CONTROL" -> GLFW_MOD_CONTROL;
+            case "ALT", "OPTION" -> GLFW_MOD_ALT;
+            case "SUPER", "CMD", "WIN" -> GLFW_MOD_SUPER;
+            default -> 0;
+        };
     }
 
     private static int resolveKeyCode(String token) {
@@ -85,12 +91,17 @@ public record KeyCombination(int key, int requiredMods) {
     }
 
     public boolean isDown(BitSet pressedKeys) {
-        if (key < 0 || key >= 512 || !pressedKeys.get(key)) return false;
+        if (key != GLFW_KEY_UNKNOWN) {
+            if (key < 0 || key >= 512 || !pressedKeys.get(key)) return false;
+        }
         boolean shiftDown = pressedKeys.get(GLFW_KEY_LEFT_SHIFT) || pressedKeys.get(GLFW_KEY_RIGHT_SHIFT);
         boolean ctrlDown = pressedKeys.get(GLFW_KEY_LEFT_CONTROL) || pressedKeys.get(GLFW_KEY_RIGHT_CONTROL);
         boolean altDown = pressedKeys.get(GLFW_KEY_LEFT_ALT) || pressedKeys.get(GLFW_KEY_RIGHT_ALT);
         boolean superDown = pressedKeys.get(GLFW_KEY_LEFT_SUPER) || pressedKeys.get(GLFW_KEY_RIGHT_SUPER);
-        return ((requiredMods & GLFW_MOD_SHIFT) != 0) == shiftDown && ((requiredMods & GLFW_MOD_CONTROL) != 0) == ctrlDown && ((requiredMods & GLFW_MOD_ALT) != 0) == altDown && ((requiredMods & GLFW_MOD_SUPER) != 0) == superDown;
+        return ((requiredMods & GLFW_MOD_SHIFT) != 0) == shiftDown
+                && ((requiredMods & GLFW_MOD_CONTROL) != 0) == ctrlDown
+                && ((requiredMods & GLFW_MOD_ALT) != 0) == altDown
+                && ((requiredMods & GLFW_MOD_SUPER) != 0) == superDown;
     }
 
     @SuppressWarnings("NullableProblems")

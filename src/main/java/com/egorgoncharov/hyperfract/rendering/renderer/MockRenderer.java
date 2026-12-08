@@ -4,8 +4,8 @@ import com.egorgoncharov.hyperfract.compatibility.Architecture;
 import com.egorgoncharov.hyperfract.compatibility.OperatingSystem;
 import com.egorgoncharov.hyperfract.injection.annotation.PlatformSupport;
 import com.egorgoncharov.hyperfract.injection.annotation.Renderer;
+import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.ViewState;
-import com.egorgoncharov.hyperfract.shader.ShaderList;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j

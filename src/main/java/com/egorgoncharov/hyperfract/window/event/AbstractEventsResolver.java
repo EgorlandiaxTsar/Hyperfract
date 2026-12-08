@@ -8,14 +8,15 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.BitSet;
+import java.util.Map;
 import java.util.Objects;
 
 import static org.lwjgl.glfw.GLFW.*;
 
 @Slf4j
 public abstract class AbstractEventsResolver<T extends Fractal<?>> {
-    private final BitSet pressedKeys = new BitSet(512);
-    private final BitSet pressedButtons = new BitSet(16);
+    protected final BitSet pressedKeys = new BitSet(512);
+    protected final BitSet pressedButtons = new BitSet(16);
     @com.egorgoncharov.hyperfract.injection.annotation.Configuration
     protected Configuration configuration;
     @GlfwWindowHandle
@@ -27,8 +28,8 @@ public abstract class AbstractEventsResolver<T extends Fractal<?>> {
     protected double cursorY;
 
     @Getter
-    private boolean isCursorLocked = false;
-    private boolean firstCursor = true;
+    protected boolean isCursorLocked = false;
+    protected boolean firstCursor = true;
 
     public final void bindTarget(T target) {
         Objects.requireNonNull(configuration, "Configuration was not injected into " + getClass());
@@ -158,5 +159,10 @@ public abstract class AbstractEventsResolver<T extends Fractal<?>> {
 
     protected final boolean isMouseDown(int button) {
         return button >= 0 && button < 16 && pressedButtons.get(button);
+    }
+
+    protected final String extractConfigurationValue(Class<? extends Fractal<?>> fractalClass, String key, String def) {
+        Map<String, String> localConfig = configuration.getControls().getFractals().get(fractalClass);
+        return localConfig == null || !localConfig.containsKey(key) ? def : localConfig.get(key);
     }
 }

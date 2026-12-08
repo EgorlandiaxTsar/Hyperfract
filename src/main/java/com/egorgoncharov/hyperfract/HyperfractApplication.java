@@ -10,8 +10,8 @@ import com.egorgoncharov.hyperfract.injection.listener.manager.RendererRegistryD
 import com.egorgoncharov.hyperfract.injection.listener.singleton.SingletonConfigurationDIListener;
 import com.egorgoncharov.hyperfract.injection.listener.singleton.SingletonGlfwPointerDIListener;
 import com.egorgoncharov.hyperfract.injection.listener.singleton.SingletonRenderingRouterDIListener;
-import com.egorgoncharov.hyperfract.rendering.AbstractRenderingRouter;
-import com.egorgoncharov.hyperfract.rendering.PlatformRenderingRouter;
+import com.egorgoncharov.hyperfract.rendering.router.AbstractRenderingRouter;
+import com.egorgoncharov.hyperfract.rendering.router.PlatformRenderingRouter;
 import com.egorgoncharov.hyperfract.window.GlfwPointer;
 import com.egorgoncharov.hyperfract.window.event.router.EventsResolverRouter;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -34,6 +34,8 @@ public class HyperfractApplication {
     private static final int DEFAULT_HEIGHT = 720;
 
     public static void run(String[] args) {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> log.error("Fatal uncaught exception on thread [{}]", thread.getName(), throwable));
+
         log.info("Starting Hyperfract Engine...");
         GLFWErrorCallback errorCallback = null;
         GlfwPointer glfwPointer = null;
@@ -41,7 +43,7 @@ public class HyperfractApplication {
         try {
             // 1. Load YAML Configuration
             Configuration configuration = loadConfiguration(args);
-            log.info("Configuration loaded ({} fractals mapped)", configuration.getControls().getFractalMapping().size());
+            log.info("Configuration loaded ({} fractals mapped)", configuration.getControls().getFractals().size());
 
             // 2. Initialize GLFW & Window
             errorCallback = GLFWErrorCallback.create((error, description) -> log.error("GLFW Error [{}]: {}", error, GLFWErrorCallback.getDescription(description))).set();
@@ -82,8 +84,7 @@ public class HyperfractApplication {
             log.info("RenderingRouter and EventsResolverRouter initialized");
 
             // 6. Activate Default Startup Fractal (first entry in YAML fractal-mapping)
-            Class<? extends Fractal<?>> initialFractalClass = configuration.getControls()
-                    .getFractalMapping()
+            Class<? extends Fractal<?>> initialFractalClass = configuration.getControls().getFractals()
                     .keySet()
                     .stream()
                     .findFirst()
@@ -100,6 +101,7 @@ public class HyperfractApplication {
                 lastFrameTime = now;
                 glfwPollEvents();
                 eventsRouter.tick(deltaTime);
+                MainThreadDispatcher.drainQueue();
             }
 
             log.info("Window close requested, shutting down...");

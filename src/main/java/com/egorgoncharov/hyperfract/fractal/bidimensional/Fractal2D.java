@@ -1,7 +1,7 @@
 package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
 import com.egorgoncharov.hyperfract.fractal.Fractal;
-import com.egorgoncharov.hyperfract.rendering.state.ViewState2D;
+import com.egorgoncharov.hyperfract.rendering.state.bidimensional.ViewState2D;
 import org.joml.Vector2dc;
 
 import java.math.BigDecimal;

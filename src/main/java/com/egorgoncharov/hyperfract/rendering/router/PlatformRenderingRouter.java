@@ -1,4 +1,4 @@
-package com.egorgoncharov.hyperfract.rendering;
+package com.egorgoncharov.hyperfract.rendering.router;
 
 import com.egorgoncharov.hyperfract.compatibility.HostEnvironment;
 import com.egorgoncharov.hyperfract.config.Configuration;

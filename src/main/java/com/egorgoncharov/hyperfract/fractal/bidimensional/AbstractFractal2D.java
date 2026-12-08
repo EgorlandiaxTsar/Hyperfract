@@ -1,82 +1,105 @@
 package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
 import com.egorgoncharov.hyperfract.fractal.AbstractFractal;
-import com.egorgoncharov.hyperfract.rendering.state.ViewState2D;
+import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
+import com.egorgoncharov.hyperfract.rendering.state.bidimensional.ViewState2D;
 import lombok.extern.slf4j.Slf4j;
-import org.joml.Vector2d;
 import org.joml.Vector2dc;
 import org.lwjgl.system.MemoryStack;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.nio.IntBuffer;
 
 import static org.lwjgl.glfw.GLFW.glfwGetWindowSize;
 
 @Slf4j
 public abstract class AbstractFractal2D<T extends ViewState2D> extends AbstractFractal<T> implements Fractal2D<T> {
-    public AbstractFractal2D(T initialState) {
-        super(initialState);
+    private static final MathContext MATH_CTX = MathContext.DECIMAL128;
+    private static final BigDecimal MIN_ZOOM = new BigDecimal("1E-10");
+    private static final BigDecimal MAX_ZOOM = new BigDecimal("1E36");
+    private static final BigDecimal TWO_PI = BigDecimal.valueOf(Math.PI * 2.0);
+
+    public AbstractFractal2D(T defaultView, ShaderList shaders) {
+        super(defaultView, shaders);
     }
 
     @Override
     public void panBy(Vector2dc delta) {
         log.trace("Panning by: deltaX={}, deltaY={}", delta.x(), delta.y());
         T state = this.currentState.get();
-        double height = getWindowHeight();
-        double invZoom = 1.0 / (state.getZoom().doubleValue() * height);
+        BigDecimal height = BigDecimal.valueOf(Math.max(1, getWindowHeight()));
+        BigDecimal denominator = state.getZoom().multiply(height, MATH_CTX);
+        if (denominator.compareTo(BigDecimal.ZERO) == 0) return;
+        BigDecimal invZoom = BigDecimal.ONE.divide(denominator, MATH_CTX);
+        BigDecimal dx = BigDecimal.valueOf(-delta.x()).multiply(invZoom, MATH_CTX);
+        BigDecimal dy = BigDecimal.valueOf(delta.y()).multiply(invZoom, MATH_CTX);
         double angle = state.getRotation().doubleValue();
-        double dx = -delta.x() * invZoom;
-        double dy = delta.y() * invZoom;
-        double cos = Math.cos(angle);
-        double sin = Math.sin(angle);
-        Vector2d newCenter = new Vector2d(state.getCenter().x() + (dx * cos - dy * sin), state.getCenter().y() + (dx * sin + dy * cos));
+        BigDecimal rotX = rotateX(-angle, dx, dy);
+        BigDecimal rotY = rotateY(-angle, dx, dy);
         //noinspection unchecked
-        pushEvent((T) state.withCenter(newCenter));
+        pushEvent((T) state.withCenter(state.getCenterX().add(rotX), state.getCenterY().add(rotY)));
     }
 
     @Override
     public void zoomBy(BigDecimal factor, Vector2dc zoomHook) {
         log.trace("Zooming by: factor={}, relative({};{})", factor, zoomHook.x(), zoomHook.y());
+        if (factor == null || factor.compareTo(BigDecimal.ZERO) <= 0) return;
         T state = this.currentState.get();
-        double normX;
-        double normY;
+        BigDecimal oldZoom = state.getZoom();
+        BigDecimal newZoom = oldZoom.multiply(factor, MATH_CTX);
+        if (newZoom.compareTo(MAX_ZOOM) > 0) newZoom = MAX_ZOOM;
+        if (newZoom.compareTo(MIN_ZOOM) < 0) newZoom = MIN_ZOOM;
+        if (newZoom.compareTo(oldZoom) == 0) return;
+        BigDecimal normX;
+        BigDecimal normY;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer width = stack.mallocInt(1);
             IntBuffer height = stack.mallocInt(1);
             glfwGetWindowSize(glfwPointer.pointer(), width, height);
-            double w = Math.max(1, width.get(0));
-            double h = Math.max(1, height.get(0));
-            normX = (zoomHook.x() - w / 2.0) / h;
-            normY = (h / 2.0 - zoomHook.y()) / h;
+            BigDecimal w = BigDecimal.valueOf(Math.max(1, width.get(0)));
+            BigDecimal h = BigDecimal.valueOf(Math.max(1, height.get(0)));
+            BigDecimal half = new BigDecimal("0.5");
+            normX = BigDecimal.valueOf(zoomHook.x()).subtract(w.multiply(half, MATH_CTX), MATH_CTX).divide(h, MATH_CTX);
+            normY = h.multiply(half, MATH_CTX).subtract(BigDecimal.valueOf(zoomHook.y()), MATH_CTX).divide(h, MATH_CTX);
         }
-        double oldZoom = state.getZoom().doubleValue();
-        BigDecimal newZoom = state.getZoom().multiply(factor);
-        double newZoomDouble = newZoom.doubleValue();
         double angle = state.getRotation().doubleValue();
-        double cos = Math.cos(angle);
-        double sin = Math.sin(angle);
-        double rx = normX * cos - normY * sin;
-        double ry = normX * sin + normY * cos;
-        double scaleShift = (1.0 / oldZoom) - (1.0 / newZoomDouble);
-        Vector2d newCenter = new Vector2d(state.getCenter().x() + rx * scaleShift, state.getCenter().y() + ry * scaleShift);
+        BigDecimal rx = rotateX(-angle, normX, normY);
+        BigDecimal ry = rotateY(-angle, normX, normY);
+        BigDecimal invOld = BigDecimal.ONE.divide(oldZoom, MATH_CTX);
+        BigDecimal invNew = BigDecimal.ONE.divide(newZoom, MATH_CTX);
+        BigDecimal scaleShift = invOld.subtract(invNew, MATH_CTX);
         //noinspection unchecked
-        pushEvent((T) state.withZoom(newZoom).withCenter(newCenter));
+        pushEvent((T) state.withZoom(newZoom).withCenter(state.getCenterX().add(rx.multiply(scaleShift, MATH_CTX)), state.getCenterY().add(ry.multiply(scaleShift, MATH_CTX))));
     }
 
     @Override
     public void rotateBy(BigDecimal delta) {
         log.trace("Rotating by: delta={}", delta);
         T currentState = this.currentState.get();
+        BigDecimal wrapped = currentState.getRotation().add(delta, MATH_CTX).remainder(TWO_PI, MATH_CTX);
         //noinspection unchecked
-        pushEvent((T) currentState.withRotation(currentState.getRotation().add(delta)));
+        pushEvent((T) currentState.withRotation(wrapped));
     }
 
-    private double getWindowHeight() {
+    protected double getWindowHeight() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer width = stack.mallocInt(1);
             IntBuffer height = stack.mallocInt(1);
             glfwGetWindowSize(glfwPointer.pointer(), width, height);
             return Math.max(1, height.get(0));
         }
+    }
+
+    protected BigDecimal rotateX(double angle, BigDecimal normX, BigDecimal normY) {
+        BigDecimal cos = BigDecimal.valueOf(Math.cos(angle));
+        BigDecimal sin = BigDecimal.valueOf(Math.sin(angle));
+        return normX.multiply(cos, MATH_CTX).subtract(normY.multiply(sin, MATH_CTX), MATH_CTX);
+    }
+
+    protected BigDecimal rotateY(double angle, BigDecimal normX, BigDecimal normY) {
+        BigDecimal cos = BigDecimal.valueOf(Math.cos(angle));
+        BigDecimal sin = BigDecimal.valueOf(Math.sin(angle));
+        return normX.multiply(sin, MATH_CTX).add(normY.multiply(cos, MATH_CTX), MATH_CTX);
     }
 }

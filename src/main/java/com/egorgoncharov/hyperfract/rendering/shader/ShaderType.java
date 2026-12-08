@@ -1,4 +1,4 @@
-package com.egorgoncharov.hyperfract.shader;
+package com.egorgoncharov.hyperfract.rendering.shader;
 
 public enum ShaderType {
     COMPUTE,

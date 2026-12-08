@@ -1,6 +1,8 @@
 package com.egorgoncharov.hyperfract.window.event;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.tridimensional.Fractal3D;
+import com.egorgoncharov.hyperfract.util.KeyCombination;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -9,9 +11,21 @@ import java.math.BigDecimal;
 import static org.lwjgl.glfw.GLFW.*;
 
 public class EventsResolver3D<T extends Fractal3D<?>> extends AbstractEventsResolver<T> {
-    private double scrollSensitivity = 0;
-    private double sensitivity = 0;
-    private double movementSpeed = 0;
+    protected double scrollSensitivity = 0;
+    protected double sensitivity = 0;
+    protected double movementSpeed = 0;
+    protected KeyCombination speedModifier;
+    protected KeyCombination fovModifier;
+
+    @Override
+    public void loadConfiguration() {
+        Configuration.TridimensionalConfig tridimensionalConfig = configuration.getControls().getTridimensional();
+        scrollSensitivity = tridimensionalConfig.getScrollSensitivity();
+        sensitivity = tridimensionalConfig.getSensitivity();
+        movementSpeed = tridimensionalConfig.getMovementSpeed();
+        speedModifier = tridimensionalConfig.getSpeedModifier();
+        fovModifier = tridimensionalConfig.getFovModifier();
+    }
 
     @Override
     protected void onMousePressed(int button, int mods) {
@@ -46,13 +60,12 @@ public class EventsResolver3D<T extends Fractal3D<?>> extends AbstractEventsReso
 
     @Override
     public void onScroll(double offsetX, double offsetY) {
-        target.stepBy(BigDecimal.valueOf(offsetY * scrollSensitivity));
-    }
-
-    @Override
-    public void loadConfiguration() {
-        scrollSensitivity = configuration.getControls().getTridimensional().getScrollSensitivity();
-        sensitivity = configuration.getControls().getTridimensional().getSensitivity();
-        movementSpeed = configuration.getControls().getTridimensional().getMovementSpeed();
+        if (speedModifier.isDown(pressedKeys)) {
+            target.scaleSpeedBy(Math.pow(0.85, -offsetY));
+        } else if (fovModifier.isDown(pressedKeys)) {
+            target.zoomFovBy(BigDecimal.valueOf(-(offsetY * scrollSensitivity)));
+        } else {
+            target.stepBy(BigDecimal.valueOf(offsetY * scrollSensitivity));
+        }
     }
 }

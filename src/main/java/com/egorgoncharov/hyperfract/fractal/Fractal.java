@@ -1,8 +1,8 @@
 package com.egorgoncharov.hyperfract.fractal;
 
-import com.egorgoncharov.hyperfract.rendering.AbstractRenderingRouter;
+import com.egorgoncharov.hyperfract.rendering.router.AbstractRenderingRouter;
+import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.ViewState;
-import com.egorgoncharov.hyperfract.shader.ShaderList;
 
 public interface Fractal<T extends ViewState> {
     default void pushEvent(T event) {
@@ -16,6 +16,8 @@ public interface Fractal<T extends ViewState> {
     void start();
 
     void resetView();
+
+    void stop();
 
     AbstractRenderingRouter renderingRouter();
 

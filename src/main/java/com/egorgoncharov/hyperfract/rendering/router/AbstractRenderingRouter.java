@@ -1,11 +1,11 @@
-package com.egorgoncharov.hyperfract.rendering;
+package com.egorgoncharov.hyperfract.rendering.router;
 
 import com.egorgoncharov.hyperfract.exception.PlatformUnsupportedException;
 import com.egorgoncharov.hyperfract.exception.RendererException;
 import com.egorgoncharov.hyperfract.injection.annotation.Renderers;
 import com.egorgoncharov.hyperfract.rendering.renderer.Renderer;
+import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.ViewState;
-import com.egorgoncharov.hyperfract.shader.ShaderList;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;

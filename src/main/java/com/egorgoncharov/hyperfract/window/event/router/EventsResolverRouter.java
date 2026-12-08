@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static org.lwjgl.glfw.GLFW.*;
 
@@ -54,6 +55,7 @@ public class EventsResolverRouter extends AbstractEventsResolverRouter {
     public <T extends Fractal<?>> void switchFractal(T nextFractal) {
         Objects.requireNonNull(nextFractal, "Next fractal cannot be null");
         if (this.activeFractal == nextFractal) return;
+        if (activeFractal != null) activeFractal.stop();
         log.info("Switching fractal to {}", nextFractal.getClass());
         if (this.activeResolver != null) this.activeResolver.unlockCursor();
         Class<? extends Fractal<?>> fractalClass = (Class<? extends Fractal<?>>) nextFractal.getClass();
@@ -84,8 +86,22 @@ public class EventsResolverRouter extends AbstractEventsResolverRouter {
     }
 
     private boolean handleFractalSwitchHotkey(int key, int mods) {
-        Map<Class<? extends Fractal<?>>, KeyCombination> mapping = configuration.getControls().getFractalMapping();
-        if (mapping == null || mapping.isEmpty()) return false;
+        Map<Class<? extends Fractal<?>>, KeyCombination> mapping = configuration.getControls().getFractals()
+                .entrySet()
+                .stream()
+                .map(e -> {
+                    try {
+                        return Map.entry(e.getKey(), KeyCombination.parse(e.getValue().get("activation-key")));
+                    } catch (Exception ex) {
+                        //noinspection DataFlowIssue
+                        return Map.<Class<? extends Fractal<?>>, KeyCombination>entry(e.getKey(), null);
+                    }
+                })
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue
+                ));
+        if (mapping.isEmpty()) return false;
         return mapping.entrySet()
                 .stream()
                 .anyMatch(entry -> {
