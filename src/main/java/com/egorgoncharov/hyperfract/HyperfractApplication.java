@@ -101,6 +101,11 @@ public class HyperfractApplication {
                 lastFrameTime = now;
                 glfwPollEvents();
                 eventsRouter.tick(deltaTime);
+                if (MainThreadDispatcher.hasPendingTasks()) {
+                    glfwPollEvents();
+                } else {
+                    glfwWaitEventsTimeout(0.016); // Never sleep longer than 16ms even if an empty event is coalesced by macOS!
+                }
                 MainThreadDispatcher.drainQueue();
             }
 

@@ -1,5 +1,6 @@
 package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
@@ -15,20 +16,35 @@ import java.util.List;
 @EventsResolver(Klein2DEventsResolver.class)
 @Slf4j
 public class KleinFractal2D extends AbstractFractal2D<KleinViewState2D> {
+    protected static String DEFAULT_RE_KEY = "re";
+    protected static String DEFAULT_IM_KEY = "im";
+
+    protected BigDecimal defaultRe;
+    protected BigDecimal defaultIm;
+
     public KleinFractal2D() {
-        super(
-                new KleinViewState2D(
-                        BigDecimal.ZERO,
-                        new BigDecimal("0.95"),
-                        BigDecimal.ZERO,
-                        new BigDecimal("0.1"),
-                        new BigDecimal("1.8462756"),
-                        new BigDecimal("0.0962758")
-                ),
-                new ShaderList(List.of(
-                        new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
-                        new Shader("/shaders/spirv/klein2d.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
-                )));
+        super(KleinFractal2D.class, new KleinViewState2D(), new ShaderList(List.of(
+                new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
+                new Shader("/shaders/spirv/klein2d.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
+        )));
+    }
+
+    @Override
+    public void loadConfiguration() {
+        super.loadConfiguration();
+        defaultRe = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_RE_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_RE_KEY, new BigDecimal("1.8462756"))
+        );
+        defaultIm = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_IM_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_IM_KEY, new BigDecimal("0.0962758"))
+        );
+        setDefaultView(defaultView.withKleinParam(defaultRe, defaultIm));
     }
 
     public void morphConstantBy(double dx, double dy) {

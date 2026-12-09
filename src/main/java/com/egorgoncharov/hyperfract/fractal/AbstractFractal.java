@@ -1,12 +1,14 @@
 package com.egorgoncharov.hyperfract.fractal;
 
 import com.egorgoncharov.hyperfract.MainThreadDispatcher;
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.GlfwWindowHandle;
 import com.egorgoncharov.hyperfract.injection.annotation.RenderingRouter;
 import com.egorgoncharov.hyperfract.rendering.router.AbstractRenderingRouter;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.ViewState;
 import com.egorgoncharov.hyperfract.window.GlfwPointer;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -15,38 +17,42 @@ import java.util.concurrent.locks.LockSupport;
 
 @Slf4j
 public abstract class AbstractFractal<T extends ViewState> implements Fractal<T> {
-    private final AtomicBoolean dirty = new AtomicBoolean(true);
+    protected final Class<? extends Fractal<?>> fractalClass;
     protected final AtomicReference<T> currentState = new AtomicReference<>();
-    protected final T defaultView;
     protected final ShaderList shaders;
 
-    private volatile boolean running = false;
+    private final AtomicBoolean dirty = new AtomicBoolean(true);
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     @GlfwWindowHandle
     protected GlfwPointer glfwPointer;
+    @com.egorgoncharov.hyperfract.injection.annotation.Configuration
+    protected Configuration configuration;
     @RenderingRouter
     protected AbstractRenderingRouter renderingRouter;
+    @Setter
+    protected T defaultView;
 
-    public AbstractFractal(T defaultView, ShaderList shaders) {
+    public AbstractFractal(Class<? extends Fractal<?>> fractalClass, T defaultView, ShaderList shaders) {
+        this.fractalClass = fractalClass;
         this.defaultView = defaultView;
         this.shaders = shaders;
-        currentState.set(defaultView);
     }
 
     @Override
     public void start() {
-        if (running) return;
-        running = true;
+        if (running.get()) return;
+        loadConfiguration();
+        currentState.set(defaultView);
+        running.set(true);
         dirty.set(true);
         Thread.ofVirtual().name("fractal-render-ticker").start(() -> {
-            while (running) {
+            while (running.get()) {
                 if (dirty.compareAndSet(true, false)) {
                     T snapshot = currentState.get();
-                    if (snapshot != null) {
-                        MainThreadDispatcher.runOnMainThread(() -> Fractal.super.pushEvent(snapshot));
-                    }
+                    if (snapshot != null) MainThreadDispatcher.runOnMainThread(() -> renderingRouter.routeState(currentState.get()));
                 }
-                LockSupport.parkNanos(16_000_000L); // ~60 Hz max
+                LockSupport.parkNanos(16_000_000L); // ~60 Hz max TODO: ! Make modifiable
             }
         });
         log.info("Starting {} fractal", getClass());
@@ -67,17 +73,15 @@ public abstract class AbstractFractal<T extends ViewState> implements Fractal<T>
     }
 
     @Override
+    public void acknowledge() {
+        renderingRouter.routeAcknowledge(shaders);
+    }
+
+    @Override
     public void stop() {
-        running = false;
+        running.set(false);
     }
 
-    @Override
-    public ShaderList shaders() {
-        return shaders;
-    }
-
-    @Override
-    public AbstractRenderingRouter renderingRouter() {
-        return renderingRouter;
+    public void loadConfiguration() {
     }
 }

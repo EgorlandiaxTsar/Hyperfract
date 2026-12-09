@@ -1,5 +1,6 @@
 package com.egorgoncharov.hyperfract.window.event;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.bidimensional.KleinFractal2D;
 import com.egorgoncharov.hyperfract.util.KeyCombination;
 
@@ -22,7 +23,17 @@ public class Klein2DEventsResolver extends EventsResolver2D<KleinFractal2D> {
     @Override
     public void loadConfiguration() {
         super.loadConfiguration();
-        morphSensitivity = Double.parseDouble(extractConfigurationValue(KleinFractal2D.class, MORPH_SENSITIVITY_KEY, "0.0015"));
-        morphModifier = KeyCombination.parse(extractConfigurationValue(KleinFractal2D.class, MORPH_MODIFIER_KEY, "Shift"));
+        morphSensitivity = configuration.getFractalConfigurationAttribute(
+                KleinFractal2D.class,
+                MORPH_SENSITIVITY_KEY,
+                Double::parseDouble,
+                Configuration.reportMalformedConfigurationKey(MORPH_SENSITIVITY_KEY, 0.0015)
+        );
+        morphModifier = configuration.getFractalConfigurationAttribute(
+                KleinFractal2D.class,
+                MORPH_MODIFIER_KEY,
+                KeyCombination::parse,
+                Configuration.reportMalformedConfigurationKey(MORPH_MODIFIER_KEY, KeyCombination.parse("Shift"))
+        );
     }
 }

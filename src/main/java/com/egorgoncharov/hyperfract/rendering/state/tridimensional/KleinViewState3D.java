@@ -10,6 +10,11 @@ import java.math.BigDecimal;
 public class KleinViewState3D extends ViewState3D {
     private final BigDecimal foldFactor;
 
+    public KleinViewState3D() {
+        super();
+        this.foldFactor = BigDecimal.ZERO;
+    }
+
     public KleinViewState3D(BigDecimal posX, BigDecimal posY, BigDecimal posZ, Quaterniondc orientation, BigDecimal fov, BigDecimal maxRayDistance, BigDecimal step, BigDecimal foldFactor) {
         super(posX, posY, posZ, orientation, fov, maxRayDistance, step);
         this.foldFactor = foldFactor;

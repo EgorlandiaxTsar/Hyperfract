@@ -7,8 +7,11 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 
 public class SierpinskiCarpetViewState extends ViewState2D {
-    protected static final BigDecimal THREE = BigDecimal.valueOf(3);
+    protected static final BigDecimal THREE = new BigDecimal("3");
     protected static final double LN_3 = Math.log(3.0);
+
+    public SierpinskiCarpetViewState() {
+    }
 
     public SierpinskiCarpetViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom) {
         super(centerX, centerY, rotation, zoom);

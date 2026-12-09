@@ -15,6 +15,10 @@ public class ViewState2D implements ViewState {
     protected final BigDecimal rotation;
     protected final BigDecimal zoom;
 
+    public ViewState2D() {
+        this(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
     public ViewState2D withCenter(BigDecimal newCenterX, BigDecimal newCenterY) {
         return new ViewState2D(newCenterX, newCenterY, rotation, zoom);
     }

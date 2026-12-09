@@ -8,23 +8,14 @@ import com.egorgoncharov.hyperfract.rendering.shader.ShaderType;
 import com.egorgoncharov.hyperfract.rendering.state.bidimensional.MandelbrotViewState;
 import com.egorgoncharov.hyperfract.window.event.EventsResolver2D;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @EventsResolver(EventsResolver2D.class)
 public class MandelbrotFractal extends AbstractFractal2D<MandelbrotViewState> {
     public MandelbrotFractal() {
-        super(
-                new MandelbrotViewState(
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        BigDecimal.valueOf(0.25)
-                ),
-                new ShaderList(List.of(
-                        new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
-                        new Shader("/shaders/spirv/mandelbrot.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
-                ))
-        );
+        super(MandelbrotFractal.class, new MandelbrotViewState(), new ShaderList(List.of(
+                new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
+                new Shader("/shaders/spirv/mandelbrot.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
+        )));
     }
 }

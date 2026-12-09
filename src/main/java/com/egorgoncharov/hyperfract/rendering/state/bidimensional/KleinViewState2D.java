@@ -10,6 +10,12 @@ public class KleinViewState2D extends ViewState2D {
     protected final BigDecimal re;
     protected final BigDecimal im;
 
+    public KleinViewState2D() {
+        super();
+        this.re = BigDecimal.ZERO;
+        this.im = BigDecimal.ZERO;
+    }
+
     public KleinViewState2D(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, BigDecimal re, BigDecimal im) {
         super(centerX, centerY, rotation, zoom);
         this.re = re;

@@ -11,6 +11,12 @@ public class MengerViewState extends ViewState3D {
     protected final BigDecimal holeRatio;
     protected final BigDecimal twistAngle;
 
+    public MengerViewState() {
+        super();
+        this.holeRatio = BigDecimal.ZERO;
+        this.twistAngle = BigDecimal.ZERO;
+    }
+
     public MengerViewState(BigDecimal posX, BigDecimal posY, BigDecimal posZ, Quaterniondc orientation, BigDecimal fov, BigDecimal maxRayDistance, BigDecimal step, BigDecimal holeRatio, BigDecimal twistAngle) {
         super(posX, posY, posZ, orientation, fov, maxRayDistance, step);
         this.holeRatio = holeRatio;

@@ -1,56 +1,43 @@
 package com.egorgoncharov.hyperfract.rendering.state.bidimensional;
 
 import com.egorgoncharov.hyperfract.rendering.perturbation.ReferenceOrbit;
-import com.egorgoncharov.hyperfract.rendering.writer.AbstractBytesWriter;
-import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-@Getter
 public class MandelbrotViewState extends PerturbatedViewState2D {
-    protected final ReferenceOrbit orbit;
+    public MandelbrotViewState() {
+        super();
+    }
 
     public MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom) {
         this(centerX, centerY, rotation, zoom, null);
     }
 
-    protected MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, ReferenceOrbit orbit) {
-        super(centerX, centerY, rotation, zoom, orbit);
-        this.orbit = orbit != null ? orbit : resolveOrbit(centerX, centerY, zoom, null);
+    protected MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, ReferenceOrbit cachedOrbit) {
+        super(centerX, centerY, rotation, zoom, cachedOrbit);
     }
 
-    protected ReferenceOrbit resolveOrbit(BigDecimal cx, BigDecimal cy, BigDecimal z, ReferenceOrbit cached) {
-        int neededIter = computeMaxIter(z);
-        if (cached != null && cached.matches(cx, cy, neededIter)) return cached;
-        return computeQuadraticOrbit(BigDecimal.ZERO, BigDecimal.ZERO, cx, cy, z, neededIter);
+    @Override
+    protected ReferenceOrbit computeOrbit(int neededIter) {
+        return computeQuadraticOrbit(BigDecimal.ZERO, BigDecimal.ZERO, centerX, centerY, zoom, neededIter);
     }
 
     @Override
     public MandelbrotViewState withCenter(BigDecimal newCenterX, BigDecimal newCenterY) {
         if (centerX.compareTo(newCenterX) == 0 && centerY.compareTo(newCenterY) == 0) return this;
-        return new MandelbrotViewState(newCenterX, newCenterY, rotation, zoom, resolveOrbit(newCenterX, newCenterY, zoom, null));
+        return new MandelbrotViewState(newCenterX, newCenterY, rotation, zoom, null);
     }
 
     @Override
     public MandelbrotViewState withRotation(BigDecimal newRotation) {
-        return new MandelbrotViewState(centerX, centerY, newRotation, zoom, orbit);
+        return new MandelbrotViewState(centerX, centerY, newRotation, zoom, getReferenceOrbit());
     }
 
     @Override
     public MandelbrotViewState withZoom(BigDecimal newZoom) {
-        return new MandelbrotViewState(centerX, centerY, rotation, newZoom, resolveOrbit(centerX, centerY, newZoom, orbit));
-    }
-
-    @Override
-    public ReferenceOrbit getReferenceOrbit() {
-        return orbit;
-    }
-
-    @Override
-    public void dumpBytes(AbstractBytesWriter writer) {
-        super.dumpBytes(writer);
+        return new MandelbrotViewState(centerX, centerY, rotation, newZoom, getReferenceOrbit());
     }
 
     protected static ReferenceOrbit computeQuadraticOrbit(BigDecimal z0x, BigDecimal z0y, BigDecimal cx, BigDecimal cy, BigDecimal zoom, int maxIter) {

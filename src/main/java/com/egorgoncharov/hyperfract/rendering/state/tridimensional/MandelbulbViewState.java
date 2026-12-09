@@ -10,6 +10,11 @@ import java.math.BigDecimal;
 public class MandelbulbViewState extends ViewState3D {
     protected final BigDecimal power;
 
+    public MandelbulbViewState() {
+        super();
+        this.power = BigDecimal.ZERO;
+    }
+
     public MandelbulbViewState(BigDecimal posX, BigDecimal posY, BigDecimal posZ, Quaterniondc orientation, BigDecimal fov, BigDecimal maxRayDistance, BigDecimal step, BigDecimal power) {
         super(posX, posY, posZ, orientation, fov, maxRayDistance, step);
         this.power = power;

@@ -1,5 +1,6 @@
 package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.AbstractFractal;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.tridimensional.ViewState3D;
@@ -18,10 +19,29 @@ public abstract class AbstractFractal3D<T extends ViewState3D> extends AbstractF
     protected static final BigDecimal MIN_FOV = new BigDecimal("0.05");
     protected static final BigDecimal MAX_FOV = new BigDecimal("2.2");
 
+    protected static String DEFAULT_POS_X_KEY = "x";
+    protected static String DEFAULT_POS_Y_KEY = "y";
+    protected static String DEFAULT_POS_Z_KEY = "z";
+    protected static String DEFAULT_ORIENTATION_ALPHA_KEY = "alpha";
+    protected static String DEFAULT_ORIENTATION_BETA_KEY = "beta";
+    protected static String DEFAULT_ORIENTATION_THETA_KEY = "theta";
+    protected static String DEFAULT_FOV_KEY = "fov";
+    protected static String DEFAULT_MAX_RAY_DISTANCE_KEY = "max-ray-distance";
+    protected static String DEFAULT_STEP_KEY = "step";
+
+    protected BigDecimal defaultPosX;
+    protected BigDecimal defaultPosY;
+    protected BigDecimal defaultPosZ;
+    protected double defaultOrientationAlpha;
+    protected double defaultOrientationBeta;
+    protected double defaultOrientationTheta;
+    protected BigDecimal defaultFov;
+    protected BigDecimal defaultMaxRayDistance;
+    protected BigDecimal defaultStep;
     protected double speedScale = 1.0;
 
-    public AbstractFractal3D(T defaultView, ShaderList shaders) {
-        super(defaultView, shaders);
+    protected AbstractFractal3D(Class<? extends Fractal3D<?>> fractalClass, T defaultView, ShaderList shaders) {
+        super(fractalClass, defaultView, shaders);
     }
 
     @Override
@@ -82,5 +102,71 @@ public abstract class AbstractFractal3D<T extends ViewState3D> extends AbstractF
     public void scaleSpeedBy(double factor) {
         this.speedScale = Math.clamp(this.speedScale * factor, 1e-5, 10.0);
         log.trace("Updated 3D speedScale to: {}", speedScale);
+    }
+
+    @Override
+    public void loadConfiguration() {
+        super.loadConfiguration();
+        defaultPosX = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_POS_X_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_POS_X_KEY, BigDecimal.ZERO)
+        );
+        defaultPosY = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_POS_Y_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_POS_Y_KEY, BigDecimal.ZERO)
+        );
+        defaultPosZ = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_POS_Z_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_POS_Z_KEY, BigDecimal.ZERO)
+        );
+        defaultOrientationAlpha = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_ORIENTATION_ALPHA_KEY,
+                v -> Math.toRadians(Double.parseDouble(v)),
+                Configuration.reportMalformedConfigurationKey(DEFAULT_ORIENTATION_ALPHA_KEY, .0)
+        );
+        defaultOrientationBeta = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_ORIENTATION_BETA_KEY,
+                v -> Math.toRadians(Double.parseDouble(v)),
+                Configuration.reportMalformedConfigurationKey(DEFAULT_ORIENTATION_BETA_KEY, .0)
+        );
+        defaultOrientationTheta = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_ORIENTATION_THETA_KEY,
+                v -> Math.toRadians(Double.parseDouble(v)),
+                Configuration.reportMalformedConfigurationKey(DEFAULT_ORIENTATION_THETA_KEY, .0)
+        );
+        defaultFov = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_FOV_KEY,
+                v -> BigDecimal.valueOf(Math.tan(Math.toRadians(Double.parseDouble(v) * 0.5))),
+                Configuration.reportMalformedConfigurationKey(DEFAULT_FOV_KEY, new BigDecimal("1.745"))
+        );
+        defaultMaxRayDistance = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_MAX_RAY_DISTANCE_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_MAX_RAY_DISTANCE_KEY, new BigDecimal("100.0"))
+        );
+        defaultStep = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_STEP_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_STEP_KEY, BigDecimal.ONE)
+        );
+        //noinspection unchecked
+        setDefaultView((T) defaultView
+                .withPosition(defaultPosX, defaultPosY, defaultPosZ)
+                .withOrientation(new Quaterniond().rotationXYZ(defaultOrientationAlpha, defaultOrientationBeta, defaultOrientationTheta))
+                .withFov(defaultFov)
+                .withMaxRayDistance(defaultMaxRayDistance)
+                .withStep(defaultStep));
     }
 }

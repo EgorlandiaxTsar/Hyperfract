@@ -43,27 +43,99 @@ hyperfract:
     fractals:
       "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbrotFractal":
         activation-key: Shift+1
+        x: 0
+        y: 0
+        rotation: 0
+        zoom: 0.1
+
       "com.egorgoncharov.hyperfract.fractal.bidimensional.KleinFractal2D":
         activation-key: Shift+2
+        x: 0
+        y: 0
+        rotation: 0
+        zoom: 0.1
+        im: 0.0962758
+        re: 1.8462756
         morph-sensitivity: 0.0015
         morph-modifier: Shift
+
       "com.egorgoncharov.hyperfract.fractal.bidimensional.SierpinskiCarpetFractal":
         activation-key: Shift+3
+        x: 0
+        y: 0
+        rotation: 0
+        zoom: 0.1
+
       "com.egorgoncharov.hyperfract.fractal.bidimensional.JuliaFractal":
         activation-key: Shift+4
+        x: 0
+        y: 0
+        rotation: 0
+        zoom: 0.1
+        cx: -0.7321
+        cy: 0.1895
         morph-sensitivity: 0.0015
         morph-modifier: Shift
+
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MandelbulbFractal":
         activation-key: Shift+5
+        x: 300
+        y: 0
+        z: 0
+        alpha: 0
+        beta: 0
+        theta: 0
+        fov: 100
+        max-ray-distance: 250
+        step: 1
+        power: 8
         power-modifier: X
+
       "com.egorgoncharov.hyperfract.fractal.tridimensional.KleinFractal3D":
         activation-key: Shift+6
+        x: 0
+        y: 250
+        z: 0
+        alpha: 0
+        beta: 0
+        theta: 0
+        fov: 100
+        max-ray-distance: 250
+        step: 1
+        fold-factor: 1.95
         fold-modifier: X
+
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MengerFractal":
         activation-key: Shift+7
+        x: 0
+        y: 0
+        z: 0
+        alpha: 0
+        beta: 0
+        theta: 0
+        fov: 100
+        max-ray-distance: 250
+        step: 1
+        hole-ratio: 0.333
+        twist-angle: 0
         hole-modifier: X
         twist-modifier: Z
+
       "com.egorgoncharov.hyperfract.fractal.bidimensional.PlaygroundFractal2D":
         activation-key: Shift+8
+        x: 0
+        y: 0
+        rotation: 0
+        zoom: 0.1
+
       "com.egorgoncharov.hyperfract.fractal.tridimensional.PlaygroundFractal3D":
         activation-key: Shift+9
+        x: 0
+        y: 0
+        z: 0
+        alpha: 0
+        beta: 0
+        theta: 0
+        fov: 100
+        max-ray-distance: 250
+        step: 1

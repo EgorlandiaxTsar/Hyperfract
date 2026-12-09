@@ -1,5 +1,6 @@
 package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
@@ -8,7 +9,6 @@ import com.egorgoncharov.hyperfract.rendering.shader.ShaderType;
 import com.egorgoncharov.hyperfract.rendering.state.tridimensional.MandelbulbViewState;
 import com.egorgoncharov.hyperfract.window.event.MandelbulbEventsResolver;
 import lombok.extern.slf4j.Slf4j;
-import org.joml.Quaterniond;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,23 +19,27 @@ public class MandelbulbFractal extends AbstractFractal3D<MandelbulbViewState> {
     private static final BigDecimal MIN_POWER = new BigDecimal("2.0");
     private static final BigDecimal MAX_POWER = new BigDecimal("24.0");
 
+    protected static final String DEFAULT_POWER_KEY = "power";
+
+    protected BigDecimal defaultPower;
+
     public MandelbulbFractal() {
-        super(
-                new MandelbulbViewState(
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        new BigDecimal("-300"),
-                        new Quaterniond(),
-                        new BigDecimal("0.85"),
-                        new BigDecimal("50.0"),
-                        BigDecimal.ZERO,
-                        new BigDecimal("8.0")
-                ),
-                new ShaderList(List.of(
-                        new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
-                        new Shader("/shaders/spirv/mandelbulb.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
-                ))
+        super(MandelbulbFractal.class, new MandelbulbViewState(), new ShaderList(List.of(
+                new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
+                new Shader("/shaders/spirv/mandelbulb.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
+        )));
+    }
+
+    @Override
+    public void loadConfiguration() {
+        super.loadConfiguration();
+        defaultPower = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_POWER_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_POWER_KEY, new BigDecimal("8"))
         );
+        setDefaultView(defaultView.withPower(defaultPower));
     }
 
     public void changePowerBy(BigDecimal delta) {

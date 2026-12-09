@@ -8,7 +8,6 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.BitSet;
-import java.util.Map;
 import java.util.Objects;
 
 import static org.lwjgl.glfw.GLFW.*;
@@ -37,13 +36,6 @@ public abstract class AbstractEventsResolver<T extends Fractal<?>> {
         log.info("Binding fractal {}", target.getClass());
         resetInputState();
         onTargetBound(target);
-    }
-
-    protected void resetInputState() {
-        pressedKeys.clear();
-        pressedButtons.clear();
-        firstCursor = true;
-        log.debug("Input state has been reset");
     }
 
     public final void onKey(int key, int action, int mods) {
@@ -129,6 +121,13 @@ public abstract class AbstractEventsResolver<T extends Fractal<?>> {
 
     public abstract void loadConfiguration();
 
+    protected void resetInputState() {
+        pressedKeys.clear();
+        pressedButtons.clear();
+        firstCursor = true;
+        log.debug("Input state has been reset");
+    }
+
     protected void onTargetBound(T target) {
     }
 
@@ -159,10 +158,5 @@ public abstract class AbstractEventsResolver<T extends Fractal<?>> {
 
     protected final boolean isMouseDown(int button) {
         return button >= 0 && button < 16 && pressedButtons.get(button);
-    }
-
-    protected final String extractConfigurationValue(Class<? extends Fractal<?>> fractalClass, String key, String def) {
-        Map<String, String> localConfig = configuration.getControls().getFractals().get(fractalClass);
-        return localConfig == null || !localConfig.containsKey(key) ? def : localConfig.get(key);
     }
 }

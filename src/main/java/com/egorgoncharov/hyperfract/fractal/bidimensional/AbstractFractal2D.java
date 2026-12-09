@@ -1,5 +1,6 @@
 package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.AbstractFractal;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.bidimensional.ViewState2D;
@@ -15,13 +16,23 @@ import static org.lwjgl.glfw.GLFW.glfwGetWindowSize;
 
 @Slf4j
 public abstract class AbstractFractal2D<T extends ViewState2D> extends AbstractFractal<T> implements Fractal2D<T> {
-    private static final MathContext MATH_CTX = MathContext.DECIMAL128;
-    private static final BigDecimal MIN_ZOOM = new BigDecimal("1E-10");
-    private static final BigDecimal MAX_ZOOM = new BigDecimal("1E36");
-    private static final BigDecimal TWO_PI = BigDecimal.valueOf(Math.PI * 2.0);
+    protected static final MathContext MATH_CTX = MathContext.DECIMAL128;
+    protected static final BigDecimal MIN_ZOOM = new BigDecimal("1E-10");
+    protected static final BigDecimal MAX_ZOOM = new BigDecimal("1E36");
+    protected static final BigDecimal TWO_PI = BigDecimal.valueOf(Math.PI * 2.0);
 
-    public AbstractFractal2D(T defaultView, ShaderList shaders) {
-        super(defaultView, shaders);
+    protected static String DEFAULT_CENTER_X_KEY = "x";
+    protected static String DEFAULT_CENTER_Y_KEY = "y";
+    protected static String DEFAULT_ROTATION_KEY = "rotation";
+    protected static String DEFAULT_ZOOM_KEY = "zoom";
+
+    protected BigDecimal defaultCenterX;
+    protected BigDecimal defaultCenterY;
+    protected BigDecimal defaultRotation;
+    protected BigDecimal defaultZoom;
+
+    protected AbstractFractal2D(Class<? extends Fractal2D<?>> fractalClass, T defaultView, ShaderList shaders) {
+        super(fractalClass, defaultView, shaders);
     }
 
     @Override
@@ -38,7 +49,7 @@ public abstract class AbstractFractal2D<T extends ViewState2D> extends AbstractF
         BigDecimal rotX = rotateX(-angle, dx, dy);
         BigDecimal rotY = rotateY(-angle, dx, dy);
         //noinspection unchecked
-        pushEvent((T) state.withCenter(state.getCenterX().add(rotX), state.getCenterY().add(rotY)));
+        pushEvent((T) state.withCenter(state.getCenterX().add(rotX, MATH_CTX), state.getCenterY().add(rotY, MATH_CTX)));
     }
 
     @Override
@@ -80,6 +91,40 @@ public abstract class AbstractFractal2D<T extends ViewState2D> extends AbstractF
         BigDecimal wrapped = currentState.getRotation().add(delta, MATH_CTX).remainder(TWO_PI, MATH_CTX);
         //noinspection unchecked
         pushEvent((T) currentState.withRotation(wrapped));
+    }
+
+    @Override
+    public void loadConfiguration() {
+        super.loadConfiguration();
+        defaultCenterX = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_CENTER_X_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_CENTER_X_KEY, BigDecimal.ZERO)
+        );
+        defaultCenterY = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_CENTER_Y_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_CENTER_Y_KEY, BigDecimal.ZERO)
+        );
+        defaultRotation = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_ROTATION_KEY,
+                v -> new BigDecimal(Math.toRadians(Double.parseDouble(v))),
+                Configuration.reportMalformedConfigurationKey(DEFAULT_ROTATION_KEY, BigDecimal.ZERO)
+        );
+        defaultZoom = configuration.getFractalConfigurationAttribute(
+                fractalClass,
+                DEFAULT_ZOOM_KEY,
+                BigDecimal::new,
+                Configuration.reportMalformedConfigurationKey(DEFAULT_ZOOM_KEY, new BigDecimal("0.1"))
+        );
+        //noinspection unchecked
+        setDefaultView((T) defaultView
+                .withCenter(defaultCenterX, defaultCenterY)
+                .withRotation(defaultRotation)
+                .withZoom(defaultZoom));
     }
 
     protected double getWindowHeight() {

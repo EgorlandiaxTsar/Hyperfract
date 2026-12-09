@@ -1,10 +1,10 @@
 package com.egorgoncharov.hyperfract.window.event;
 
+import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.tridimensional.KleinFractal3D;
 import com.egorgoncharov.hyperfract.util.KeyCombination;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 public class Klein3DEventsResolver extends EventsResolver3D<KleinFractal3D> {
     protected static final String FOLD_MODIFIER_KEY = "fold-modifier";
@@ -23,8 +23,12 @@ public class Klein3DEventsResolver extends EventsResolver3D<KleinFractal3D> {
     @Override
     public void loadConfiguration() {
         super.loadConfiguration();
-        Map<String, String> localConfig = configuration.getControls().getFractals().get(KleinFractal3D.class);
-        foldModifier = (localConfig == null || !localConfig.containsKey(FOLD_MODIFIER_KEY)) ? KeyCombination.parse("X") : KeyCombination.parse(localConfig.get(FOLD_MODIFIER_KEY));
+        foldModifier = configuration.getFractalConfigurationAttribute(
+                KleinFractal3D.class,
+                FOLD_MODIFIER_KEY,
+                KeyCombination::parse,
+                Configuration.reportMalformedConfigurationKey(FOLD_MODIFIER_KEY, KeyCombination.parse("X"))
+        );
     }
 }
 

@@ -5,6 +5,7 @@ import com.egorgoncharov.hyperfract.rendering.writer.AbstractBytesWriter;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.With;
+import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 
 import java.math.BigDecimal;
@@ -23,6 +24,10 @@ public class ViewState3D implements ViewState {
     protected final BigDecimal maxRayDistance;
     @With
     protected final BigDecimal step;
+
+    public ViewState3D() {
+        this(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new Quaterniond(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    }
 
     public ViewState3D withPosition(BigDecimal newPosX, BigDecimal newPosY, BigDecimal newPosZ) {
         return new ViewState3D(newPosX, newPosY, newPosZ, orientation, fov, maxRayDistance, step);

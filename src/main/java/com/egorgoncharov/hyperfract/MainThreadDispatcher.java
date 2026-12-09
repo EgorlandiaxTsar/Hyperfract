@@ -16,4 +16,8 @@ public class MainThreadDispatcher {
         Runnable task;
         while ((task = QUEUE.poll()) != null) task.run();
     }
+
+    public static boolean hasPendingTasks() {
+        return !QUEUE.isEmpty();
+    }
 }
