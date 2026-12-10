@@ -1,43 +1,71 @@
 package com.egorgoncharov.hyperfract.rendering.state.bidimensional;
 
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
+import com.egorgoncharov.hyperfract.rendering.palette.PaletteSupport;
 import com.egorgoncharov.hyperfract.rendering.perturbation.ReferenceOrbit;
+import com.egorgoncharov.hyperfract.rendering.writer.AbstractBytesWriter;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-public class MandelbrotViewState extends PerturbatedViewState2D {
+@Getter
+public class MandelbrotViewState extends PerturbatedViewState2D implements PaletteSupport<CosinePaletteStrategy> {
+    protected final ReferenceOrbit orbit;
+    protected final CosinePaletteStrategy palette;
+
     public MandelbrotViewState() {
-        super();
+        super(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, null);
+        this.palette = new CosinePaletteStrategy();
+        this.orbit = resolveOrbit(centerX, centerY, zoom, null);
     }
 
-    public MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom) {
-        this(centerX, centerY, rotation, zoom, null);
+    public MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, CosinePaletteStrategy palette) {
+        this(centerX, centerY, rotation, zoom, palette, null);
     }
 
-    protected MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, ReferenceOrbit cachedOrbit) {
-        super(centerX, centerY, rotation, zoom, cachedOrbit);
+    protected MandelbrotViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, CosinePaletteStrategy palette, ReferenceOrbit orbit) {
+        super(centerX, centerY, rotation, zoom, orbit);
+        this.palette = palette;
+        this.orbit = orbit != null ? orbit : resolveOrbit(centerX, centerY, zoom, null);
     }
 
-    @Override
-    protected ReferenceOrbit computeOrbit(int neededIter) {
-        return computeQuadraticOrbit(BigDecimal.ZERO, BigDecimal.ZERO, centerX, centerY, zoom, neededIter);
+    protected ReferenceOrbit resolveOrbit(BigDecimal cx, BigDecimal cy, BigDecimal z, ReferenceOrbit cached) {
+        int neededIter = computeMaxIter(z);
+        if (cached != null && cached.matches(cx, cy, neededIter)) return cached;
+        return computeQuadraticOrbit(BigDecimal.ZERO, BigDecimal.ZERO, cx, cy, z, neededIter);
     }
 
     @Override
     public MandelbrotViewState withCenter(BigDecimal newCenterX, BigDecimal newCenterY) {
         if (centerX.compareTo(newCenterX) == 0 && centerY.compareTo(newCenterY) == 0) return this;
-        return new MandelbrotViewState(newCenterX, newCenterY, rotation, zoom, null);
+        return new MandelbrotViewState(newCenterX, newCenterY, rotation, zoom, palette, resolveOrbit(newCenterX, newCenterY, zoom, null));
     }
 
     @Override
     public MandelbrotViewState withRotation(BigDecimal newRotation) {
-        return new MandelbrotViewState(centerX, centerY, newRotation, zoom, getReferenceOrbit());
+        return new MandelbrotViewState(centerX, centerY, newRotation, zoom, palette, orbit);
     }
 
     @Override
     public MandelbrotViewState withZoom(BigDecimal newZoom) {
-        return new MandelbrotViewState(centerX, centerY, rotation, newZoom, getReferenceOrbit());
+        return new MandelbrotViewState(centerX, centerY, rotation, newZoom, palette, resolveOrbit(centerX, centerY, newZoom, orbit));
+    }
+
+    public MandelbrotViewState withPalette(CosinePaletteStrategy newPalette) {
+        return new MandelbrotViewState(centerX, centerY, rotation, zoom, newPalette, orbit);
+    }
+
+    @Override
+    public ReferenceOrbit getReferenceOrbit() {
+        return orbit;
+    }
+
+    @Override
+    public void dumpBytes(AbstractBytesWriter writer) {
+        super.dumpBytes(writer);
+        dumpPaletteBytes(writer);
     }
 
     protected static ReferenceOrbit computeQuadraticOrbit(BigDecimal z0x, BigDecimal z0y, BigDecimal cx, BigDecimal cy, BigDecimal zoom, int maxIter) {

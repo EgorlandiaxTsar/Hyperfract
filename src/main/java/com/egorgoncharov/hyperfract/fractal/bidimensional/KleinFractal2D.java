@@ -2,6 +2,7 @@ package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -44,7 +45,9 @@ public class KleinFractal2D extends AbstractFractal2D<KleinViewState2D> {
                 BigDecimal::new,
                 Configuration.reportMalformedConfigurationKey(DEFAULT_IM_KEY, new BigDecimal("0.0962758"))
         );
-        setDefaultView(defaultView.withKleinParam(defaultRe, defaultIm));
+        setDefaultView(defaultView
+                .withKleinParam(defaultRe, defaultIm)
+                .withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(KleinFractal2D.class)));
     }
 
     public void morphConstantBy(double dx, double dy) {

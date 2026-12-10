@@ -2,6 +2,7 @@ package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -39,7 +40,9 @@ public class KleinFractal3D extends AbstractFractal3D<KleinViewState3D> {
                 BigDecimal::new,
                 Configuration.reportMalformedConfigurationKey(DEFAULT_FOLD_FACTOR_KEY, new BigDecimal("1.95"))
         );
-        setDefaultView(defaultView.withFoldFactor(foldFactor));
+        setDefaultView(defaultView
+                .withFoldFactor(foldFactor)
+                .withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(KleinFractal3D.class)));
     }
 
 

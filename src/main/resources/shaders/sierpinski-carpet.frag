@@ -9,15 +9,17 @@ layout(std140, binding = 0) uniform UBO2D {
     vec2 uRotation;
     float uLocalZoom;
     int uZoomLevel;
+    vec3 uPalA;
+    float uPalGamma;
+    vec3 uPalB;
+    float uPalCycleSpeed;
+    vec3 uPalC;
+    vec3 uPalD;
 };
 
 vec3 palette(float t) {
-    vec3 a = vec3(0.20, 0.24, 0.36);
-    vec3 b = vec3(0.24, 0.28, 0.38);
-    vec3 c = vec3(1.00, 1.00, 1.00);
-    vec3 d = vec3(0.55, 0.65, 0.75);
-    vec3 col = a + b * cos(6.28318 * (c * t + d));
-    return pow(col, vec3(1.15));
+    vec3 col = uPalA + uPalB * cos(6.28318 * (uPalC * t + uPalD));
+    return pow(max(col, vec3(0.0)), vec3(uPalGamma));
 }
 
 void main() {
@@ -40,7 +42,7 @@ void main() {
     }
     if (holeDepth >= 0) {
         float totalDepth = float(holeDepth + uZoomLevel);
-        vec3 col = palette(totalDepth * 0.14 + uTime * 0.04);
+        vec3 col = palette(totalDepth * 0.14 + uTime * uPalCycleSpeed);
         outColor = vec4(col, 1.0);
     } else {
         outColor = vec4(0.06, 0.08, 0.14, 1.0);

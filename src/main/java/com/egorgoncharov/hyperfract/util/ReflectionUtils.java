@@ -3,10 +3,7 @@ package com.egorgoncharov.hyperfract.util;
 import com.egorgoncharov.hyperfract.exception.DIException;
 
 import java.io.File;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Modifier;
+import java.lang.reflect.*;
 import java.nio.file.Path;
 
 public class ReflectionUtils {
@@ -39,5 +36,19 @@ public class ReflectionUtils {
 
     public static String extractCanonicalClassname(String relativePath) {
         return relativePath.substring(0, relativePath.length() - 6).replace(File.separatorChar, '.');
+    }
+
+    public static Class<?> resolveGenericType(Class<?> klass, Class<?> targetInterface) {
+        Class<?> current = klass;
+        while (current != null && current != Object.class) {
+            for (Type genericInterface : current.getGenericInterfaces()) {
+                if (genericInterface instanceof ParameterizedType pt && pt.getRawType() == targetInterface) {
+                    Type[] typeArgs = pt.getActualTypeArguments();
+                    if (typeArgs.length > 0 && typeArgs[0] instanceof Class<?> resolvedClass) return resolvedClass;
+                }
+            }
+            current = current.getSuperclass();
+        }
+        return null;
     }
 }

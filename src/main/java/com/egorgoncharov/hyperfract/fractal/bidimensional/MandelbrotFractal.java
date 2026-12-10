@@ -1,6 +1,7 @@
 package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -17,5 +18,11 @@ public class MandelbrotFractal extends AbstractFractal2D<MandelbrotViewState> {
                 new Shader("/shaders/spirv/fullscreen.vert.spv", ShaderType.VERTEX, ShaderFormat.SPIRV),
                 new Shader("/shaders/spirv/mandelbrot.frag.spv", ShaderType.FRAGMENT, ShaderFormat.SPIRV)
         )));
+    }
+
+    @Override
+    public void loadConfiguration() {
+        super.loadConfiguration();
+        setDefaultView(defaultView.withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(MandelbrotFractal.class)));
     }
 }

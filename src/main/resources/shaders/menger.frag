@@ -14,6 +14,12 @@ layout(std140, binding = 0) uniform UBO3D {
     vec2 uStep;
     vec2 uHoleRatio;
     vec2 uTwistAngle;
+    vec3 uPalA;
+    float uPalGamma;
+    vec3 uPalB;
+    float uPalCycleSpeed;
+    vec3 uPalC;
+    vec3 uPalD;
 };
 
 const float CELL_SPACING = 10.0;
@@ -60,11 +66,8 @@ vec3 rotateByQuat(vec3 v, vec4 q) {
 }
 
 vec3 palette(float t) {
-    vec3 a = vec3(0.32, 0.38, 0.52);
-    vec3 b = vec3(0.28, 0.32, 0.40);
-    vec3 c = vec3(1.00, 1.00, 1.00);
-    vec3 d = vec3(0.55, 0.65, 0.75);
-    return a + b * cos(6.28318 * (c * t + d));
+    vec3 col = uPalA + uPalB * cos(6.28318 * (uPalC * t + uPalD));
+    return pow(max(col, vec3(0.0)), vec3(uPalGamma));
 }
 
 vec3 repeatRelative(vec3 camCellPos, vec3 pRel) {
@@ -198,7 +201,7 @@ void main() {
         float fill = max(dot(n, -lightDir), 0.0) * 0.24;
         float rim = pow(1.0 - max(dot(n, -rayDir), 0.0), 3.0);
         float ao = pow(clamp(1.0 - float(iter) / float(MAX_ITER), 0.0, 1.0), 1.3);
-        vec3 baseCol = palette(sqrt(trap) * 1.6 + uTime * 0.02);
+        vec3 baseCol = palette(sqrt(trap) * 1.6 + uTime * uPalCycleSpeed);
         vec3 col = baseCol * (0.18 + 0.72 * diff + fill) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
         float fog = exp(-t * 0.018);
         outColor = vec4(mix(bg, col, fog), 1.0);

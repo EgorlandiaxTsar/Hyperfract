@@ -2,6 +2,7 @@ package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -50,7 +51,8 @@ public class MengerFractal extends AbstractFractal3D<MengerViewState> {
         );
         setDefaultView(defaultView
                 .withHoleRatio(holeRatioKey)
-                .withTwistAngle(twistAngleKey));
+                .withTwistAngle(twistAngleKey)
+                .withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(MengerFractal.class)));
     }
 
     public void changeHoleRatioBy(BigDecimal delta) {

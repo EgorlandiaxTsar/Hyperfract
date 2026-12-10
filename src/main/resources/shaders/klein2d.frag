@@ -10,6 +10,12 @@ layout(std140, binding = 0) uniform UBO2D {
     vec2 uRotation;
     vec2 uZoom;
     vec2 uKleinParam;
+    vec3 uPalA;
+    float uPalGamma;
+    vec3 uPalB;
+    float uPalCycleSpeed;
+    vec3 uPalC;
+    vec3 uPalD;
 };
 
 vec2 df_add(vec2 a, vec2 b) {
@@ -22,12 +28,8 @@ vec2 df_add(vec2 a, vec2 b) {
 }
 
 vec3 palette(float t) {
-    vec3 a = vec3(0.20, 0.24, 0.36);
-    vec3 b = vec3(0.24, 0.28, 0.38);
-    vec3 c = vec3(1.00, 1.00, 1.00);
-    vec3 d = vec3(0.55, 0.65, 0.75);
-    vec3 col = a + b * cos(6.28318 * (c * t + d));
-    return pow(col, vec3(1.15));
+    vec3 col = uPalA + uPalB * cos(6.28318 * (uPalC * t + uPalD));
+    return pow(max(col, vec3(0.0)), vec3(uPalGamma));
 }
 
 float kleinLine(vec2 z, vec2 param) {
@@ -80,10 +82,10 @@ void main() {
     }
     if (i >= maxIter) {
         float glow = exp(-minTrap * 8.0);
-        vec3 col = palette(0.35 + glow * 0.4 + uTime * 0.03) * (0.4 + 0.9 * glow);
+        vec3 col = palette(0.35 + glow * 0.4 + uTime * uPalCycleSpeed) * (0.4 + 0.9 * glow);
         outColor = vec4(col, 1.0);
     } else {
-        float t = float(i) * 0.045 + log2(max(1e-4, minTrap)) * 0.05 + uTime * 0.03;
+        float t = float(i) * 0.045 + log2(max(1e-4, minTrap)) * 0.05 + uTime * uPalCycleSpeed;
         vec3 col = palette(t) * smoothstep(0.0, 4.0, float(i));
         outColor = vec4(col, 1.0);
     }

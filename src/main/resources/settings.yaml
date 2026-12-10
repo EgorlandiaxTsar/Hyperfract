@@ -21,6 +21,77 @@ hyperfract:
     solaris:
       1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
 #      1: "com.egorgoncharov.hyperfract.rendering.renderer.OpenGLRenderer"
+  palettes:
+    cosine-rainbow:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x808080" # Base RGB bias / brightness midpoint
+        b: "0x808080" # RGB oscillation amplitude / contrast range
+        c: "0xFFFFFF" # Oscillation frequency per RGB channel
+        d: "0x0054AB" # Phase offset per RGB channel (controls color separation)
+        gamma: 1.15 # Power curve applied to final RGB output (higher = deeper shadows)
+        cycle-speed: 0.05 # Time-based color animation speed
+
+    cosine-cyberpunk:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x803399"
+        b: "0x7F4D66"
+        c: "0xFFFFFF"
+        d: "0x008040"
+        gamma: 1.10
+        cycle-speed: 0.04
+
+    cosine-sunset:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x994D66"
+        b: "0x664D4D"
+        c: "0xFFFFFF"
+        d: "0x002659"
+        gamma: 1.15
+        cycle-speed: 0.04
+
+    cosine-oceanic:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x1A7399"
+        b: "0x1A6666"
+        c: "0xFFFFFF"
+        d: "0x401A00"
+        gamma: 1.10
+        cycle-speed: 0.04
+
+    cosine-solar-flare:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x80401A"
+        b: "0x7F401A"
+        c: "0xFFFFFF"
+        d: "0x002680"
+        gamma: 1.15
+        cycle-speed: 0.05
+
+    cosine-aurora:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x4D808C"
+        b: "0x4D7366"
+        c: "0xFFFFFF"
+        d: "0x590040"
+        gamma: 1.10
+        cycle-speed: 0.04
+
+    cosine-royal-gold:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x734D80"
+        b: "0x664D4D"
+        c: "0xFFFFFF"
+        d: "0x001A66"
+        gamma: 1.15
+        cycle-speed: 0.04
+
   controls:
     reset: R
     bidimensional:
@@ -42,6 +113,7 @@ hyperfract:
       fov-modifier: F
     fractals:
       "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbrotFractal":
+        palette: cosine-cyberpunk
         activation-key: Shift+1
         x: 0
         y: 0
@@ -49,6 +121,7 @@ hyperfract:
         zoom: 0.1
 
       "com.egorgoncharov.hyperfract.fractal.bidimensional.KleinFractal2D":
+        palette: cosine-sunset
         activation-key: Shift+2
         x: 0
         y: 0
@@ -60,6 +133,7 @@ hyperfract:
         morph-modifier: Shift
 
       "com.egorgoncharov.hyperfract.fractal.bidimensional.SierpinskiCarpetFractal":
+        palette: cosine-oceanic
         activation-key: Shift+3
         x: 0
         y: 0
@@ -67,6 +141,7 @@ hyperfract:
         zoom: 0.1
 
       "com.egorgoncharov.hyperfract.fractal.bidimensional.JuliaFractal":
+        palette: cosine-rainbow
         activation-key: Shift+4
         x: 0
         y: 0
@@ -78,6 +153,7 @@ hyperfract:
         morph-modifier: Shift
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MandelbulbFractal":
+        palette: cosine-solar-flare
         activation-key: Shift+5
         x: 300
         y: 0
@@ -92,6 +168,7 @@ hyperfract:
         power-modifier: X
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.KleinFractal3D":
+        palette: cosine-aurora
         activation-key: Shift+6
         x: 0
         y: 250
@@ -106,6 +183,7 @@ hyperfract:
         fold-modifier: X
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MengerFractal":
+        palette: cosine-royal-gold
         activation-key: Shift+7
         x: 0
         y: 0

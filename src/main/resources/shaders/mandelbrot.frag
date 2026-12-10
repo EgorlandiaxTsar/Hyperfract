@@ -10,6 +10,12 @@ layout(std140, binding = 0) uniform UBO2D {
     int uMaxIter;
     int uOrbitLen;
     vec4 uOrbit[1024];
+    vec3 uPalA;
+    float uPalGamma;
+    vec3 uPalB;
+    float uPalCycleSpeed;
+    vec3 uPalC;
+    vec3 uPalD;
 };
 
 vec2 getZ(int idx) {
@@ -22,12 +28,8 @@ vec2 cmul(vec2 a, vec2 b) {
 }
 
 vec3 palette(float t) {
-    vec3 a = vec3(0.20, 0.24, 0.36);
-    vec3 b = vec3(0.24, 0.28, 0.38);
-    vec3 c = vec3(1.00, 1.00, 1.00);
-    vec3 d = vec3(0.55, 0.65, 0.75);
-    vec3 col = a + b * cos(6.28318 * (c * t + d));
-    return pow(col, vec3(1.15));
+    vec3 col = uPalA + uPalB * cos(6.28318 * (uPalC * t + uPalD));
+    return pow(max(col, vec3(0.0)), vec3(uPalGamma));
 }
 
 void main() {
@@ -59,7 +61,7 @@ void main() {
         outColor = vec4(0.0, 0.0, 0.0, 1.0);
     } else {
         float smoothIter = float(i) - log2(log2(m2)) + 4.0;
-        vec3 col = palette(smoothIter * 0.025 + uTime * 0.05);
+        vec3 col = palette(smoothIter * 0.025 + uTime * uPalCycleSpeed);
         outColor = vec4(col, 1.0);
     }
 }

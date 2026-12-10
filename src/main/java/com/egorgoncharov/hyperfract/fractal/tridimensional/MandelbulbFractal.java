@@ -2,6 +2,7 @@ package com.egorgoncharov.hyperfract.fractal.tridimensional;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -39,7 +40,9 @@ public class MandelbulbFractal extends AbstractFractal3D<MandelbulbViewState> {
                 BigDecimal::new,
                 Configuration.reportMalformedConfigurationKey(DEFAULT_POWER_KEY, new BigDecimal("8"))
         );
-        setDefaultView(defaultView.withPower(defaultPower));
+        setDefaultView(defaultView
+                .withPower(defaultPower)
+                .withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(MandelbulbFractal.class)));
     }
 
     public void changePowerBy(BigDecimal delta) {

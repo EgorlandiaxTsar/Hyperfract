@@ -2,6 +2,7 @@ package com.egorgoncharov.hyperfract.fractal.bidimensional;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.EventsResolver;
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
@@ -44,7 +45,9 @@ public class JuliaFractal extends AbstractFractal2D<JuliaViewState> {
                 BigDecimal::new,
                 Configuration.reportMalformedConfigurationKey(DEFAULT_CY_KEY, new BigDecimal("0.1895"))
         );
-        setDefaultView(defaultView.withJuliaConstant(defaultCx, defaultCy));
+        setDefaultView(defaultView
+                .withJuliaConstant(defaultCx, defaultCy)
+                .withPalette((CosinePaletteStrategy) configuration.getConfiguredPalette(JuliaFractal.class)));
     }
 
     public void morphConstantBy(double dx, double dy) {

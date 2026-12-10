@@ -1,35 +1,47 @@
 package com.egorgoncharov.hyperfract.rendering.state.bidimensional;
 
+import com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy;
+import com.egorgoncharov.hyperfract.rendering.palette.PaletteSupport;
 import com.egorgoncharov.hyperfract.rendering.writer.AbstractBytesWriter;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-public class SierpinskiCarpetViewState extends ViewState2D {
+@Getter
+public class SierpinskiCarpetViewState extends ViewState2D implements PaletteSupport<CosinePaletteStrategy> {
     protected static final BigDecimal THREE = new BigDecimal("3");
     protected static final double LN_3 = Math.log(3.0);
 
+    protected final CosinePaletteStrategy palette;
+
     public SierpinskiCarpetViewState() {
+        this.palette = new CosinePaletteStrategy();
     }
 
-    public SierpinskiCarpetViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom) {
+    public SierpinskiCarpetViewState(BigDecimal centerX, BigDecimal centerY, BigDecimal rotation, BigDecimal zoom, CosinePaletteStrategy palette) {
         super(centerX, centerY, rotation, zoom);
+        this.palette = palette;
     }
 
     @Override
     public SierpinskiCarpetViewState withCenter(BigDecimal newCenterX, BigDecimal newCenterY) {
-        return new SierpinskiCarpetViewState(newCenterX, newCenterY, rotation, zoom);
+        return new SierpinskiCarpetViewState(newCenterX, newCenterY, rotation, zoom, palette);
     }
 
     @Override
     public SierpinskiCarpetViewState withRotation(BigDecimal newRotation) {
-        return new SierpinskiCarpetViewState(centerX, centerY, newRotation, zoom);
+        return new SierpinskiCarpetViewState(centerX, centerY, newRotation, zoom, palette);
     }
 
     @Override
     public SierpinskiCarpetViewState withZoom(BigDecimal newZoom) {
-        return new SierpinskiCarpetViewState(centerX, centerY, rotation, newZoom);
+        return new SierpinskiCarpetViewState(centerX, centerY, rotation, newZoom, palette);
+    }
+
+    public SierpinskiCarpetViewState withPalette(CosinePaletteStrategy newPalette) {
+        return new SierpinskiCarpetViewState(centerX, centerY, rotation, zoom, newPalette);
     }
 
     @Override
@@ -48,6 +60,7 @@ public class SierpinskiCarpetViewState extends ViewState2D {
                 .putBigDouble(rotation)
                 .putFloat(localZoom)
                 .putInt(k);
+        dumpPaletteBytes(writer);
     }
 }
 
