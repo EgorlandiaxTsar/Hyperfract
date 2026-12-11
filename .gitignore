@@ -45,6 +45,5 @@ bin/
 /.idea/
 /.ccls-cache/
 /.dev/
-/gradle/
 /build/
 /.gradle/
