@@ -29,7 +29,7 @@ import static org.lwjgl.glfw.GLFW.*;
 
 @Slf4j
 public class HyperfractApplication {
-    private static final String DEFAULT_CONFIG_RESOURCE = "/settings.yaml";
+    private static final String DEFAULT_CONFIG_RESOURCE = "/hyperfract.yaml";
     private static final int DEFAULT_WIDTH = 1280;
     private static final int DEFAULT_HEIGHT = 720;
 

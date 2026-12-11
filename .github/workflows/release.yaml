@@ -19,6 +19,7 @@ env:
   MAIN_CLASS: com.egorgoncharov.hyperfract.Main
   VENDOR: Egor Goncharov
   ICON_PNG: src/main/resources/icon/logo.png
+  CONFIG_YAML: src/main/resources/hyperfract.yaml
 
 jobs:
   build-jar:
@@ -75,11 +76,14 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
 
-      - name: Download Fat JAR
+      - name: Download Fat JAR & Stage Config
         uses: actions/download-artifact@v4
         with:
           name: hyperfract-jar
           path: dist/input
+
+      - name: Copy Default Config into App Input
+        run: cp "$CONFIG_YAML" dist/input/hyperfract.yaml
 
       - name: Generate macOS .icns Icon
         run: |
@@ -108,6 +112,7 @@ jobs:
             --main-jar "${APP_NAME}-${VERSION}.jar" \
             --main-class "$MAIN_CLASS" \
             --icon build/icons/logo.icns \
+            --arguments "--config=\$APPDIR/hyperfract.yaml" \
             --java-options "-XstartOnFirstThread" \
             --java-options "--enable-native-access=ALL-UNNAMED" \
             --dest dist/macos
@@ -140,6 +145,10 @@ jobs:
           name: hyperfract-jar
           path: dist/input
 
+      - name: Copy Default Config into App Input
+        shell: pwsh
+        run: Copy-Item "$env:CONFIG_YAML" -Destination "dist/input/hyperfract.yaml"
+
       - name: Generate Windows .ico Icon
         shell: pwsh
         run: |
@@ -160,6 +169,7 @@ jobs:
             --main-jar "$($env:APP_NAME)-$($VERSION).jar" `
             --main-class "$env:MAIN_CLASS" `
             --icon build/icons/logo.ico `
+            --arguments '--config=$APPDIR/hyperfract.yaml' `
             --win-console `
             --win-dir-chooser `
             --win-menu `
@@ -195,6 +205,9 @@ jobs:
           name: hyperfract-jar
           path: dist/input
 
+      - name: Copy Default Config into App Input
+        run: cp "$CONFIG_YAML" dist/input/hyperfract.yaml
+
       - name: Build Linux .deb & Portable Executable Tarball
         run: |
           VERSION="${{ needs.build-jar.outputs.version }}"
@@ -220,6 +233,7 @@ jobs:
             --main-class "$MAIN_CLASS" \
             --icon "$ICON_PNG" \
             --resource-dir build/linux \
+            --arguments "--config=\$APPDIR/hyperfract.yaml" \
             --linux-shortcut \
             --java-options "--enable-native-access=ALL-UNNAMED" \
             --dest dist/release
@@ -233,6 +247,7 @@ jobs:
             --main-jar "${APP_NAME}-${VERSION}.jar" \
             --main-class "$MAIN_CLASS" \
             --icon "$ICON_PNG" \
+            --arguments "--config=\$APPDIR/hyperfract.yaml" \
             --java-options "--enable-native-access=ALL-UNNAMED" \
             --dest dist/linux
 
@@ -249,6 +264,8 @@ jobs:
     needs: [ build-jar, package-macos, package-windows, package-linux ]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download All Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -265,10 +282,17 @@ jobs:
             * **macOS (Apple Silicon):** Open the `.dmg`, drag `Hyperfract` to Applications, then go to **System Settings -> Privacy & Security -> Open Anyway** (or run `xattr -cr /Applications/Hyperfract.app`).
             * **Linux:** Install the `.deb` package or extract `Hyperfract-*-linux-x64.tar.gz` and run `./Hyperfract/bin/Hyperfract`.
             * **Standalone JAR:** Requires Java 25+. On macOS, launch with `java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED -jar Hyperfract-*.jar`.
-          files: |
-            artifacts/hyperfract-jar/*.jar
-            artifacts/release-macos/*.dmg
-            artifacts/release-windows/*.exe
-            artifacts/release-linux/*.deb
+
+            ### Customizing Configuration
+            Prebuilt installers automatically load hyperfract.yaml from their bundled application directory:
+            * Windows: C:\Program Files\Hyperfract\app\hyperfract.yaml
+            * macOS: /Applications/Hyperfract.app/Contents/app/hyperfract.yaml
+            * Linux (.deb): /opt/hyperfract/lib/app/hyperfract.yaml
+            * Standalone JAR: Pass --config=/path/to/hyperfract.yaml (you can download the standalone hyperfract.yaml template below).
+            files: |
+            src/main/resources/hyperfract.yaml
+            artifacts/hyperfract-jar/.jar
+            artifacts/release-macos/.dmg
+            artifacts/release-windows/.exe
+            artifacts/release-linux/.deb
             artifacts/release-linux/*.tar.gz
-  

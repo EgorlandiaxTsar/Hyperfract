@@ -306,7 +306,6 @@ public class VulkanRenderer implements Renderer {
         vkEnumerateInstanceExtensionProperties((ByteBuffer) null, extCount, null);
         VkExtensionProperties.Buffer availableExts = VkExtensionProperties.malloc(extCount.get(0), stack);
         vkEnumerateInstanceExtensionProperties((ByteBuffer) null, extCount, availableExts);
-
         boolean hasPortabilityEnum = false;
         for (int i = 0; i < availableExts.capacity(); i++) {
             if (VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME.equals(availableExts.get(i).extensionNameString())) {
@@ -314,29 +313,19 @@ public class VulkanRenderer implements Renderer {
                 break;
             }
         }
-
         PointerBuffer glfwExtensions = GLFWVulkan.glfwGetRequiredInstanceExtensions();
         int extraExtensions = (hasPortabilityEnum ? 1 : 0) + (enableValidation ? 1 : 0);
         PointerBuffer extensions = stack.mallocPointer(glfwExtensions.remaining() + extraExtensions);
         extensions.put(glfwExtensions);
-        if (hasPortabilityEnum) {
-            extensions.put(stack.UTF8(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME));
-        }
-        if (enableValidation) {
-            extensions.put(stack.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
-        }
+        if (hasPortabilityEnum) extensions.put(stack.UTF8(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME));
+        if (enableValidation) extensions.put(stack.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
         extensions.flip();
-
         VkInstanceCreateInfo instInfo = VkInstanceCreateInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
                 .pApplicationInfo(appInfo)
                 .ppEnabledExtensionNames(extensions)
                 .flags(hasPortabilityEnum ? VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR : 0);
-
-        if (enableValidation) {
-            instInfo.ppEnabledLayerNames(stack.pointers(stack.UTF8(VALIDATION_LAYER)));
-        }
-
+        if (enableValidation) instInfo.ppEnabledLayerNames(stack.pointers(stack.UTF8(VALIDATION_LAYER)));
         PointerBuffer pInst = stack.mallocPointer(1);
         checkVk(vkCreateInstance(instInfo, null, pInst), "vkCreateInstance");
         instance = new VkInstance(pInst.get(0), instInfo);
