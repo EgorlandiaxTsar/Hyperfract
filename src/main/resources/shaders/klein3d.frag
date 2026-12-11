@@ -1,6 +1,5 @@
 #version 450
 layout(location = 0) out vec4 outColor;
-
 layout(std140, binding = 0) uniform UBO3D {
     vec2 uResolution;
     float uTime;
@@ -20,7 +19,6 @@ layout(std140, binding = 0) uniform UBO3D {
     vec3 uPalC;
     vec3 uPalD;
 };
-
 const vec3 SPACE_REPETITION = vec3(12.0, 5.15, 6.0);
 const vec3 INV_SPACE_REPETITION = 1.0 / vec3(12.0, 5.15, 6.0);
 const vec3 WORLD_REPETITION = vec3(5.15, 6.0, 12.0);
@@ -81,7 +79,7 @@ vec3 repeatRelative(vec3 rotCamCellPos, vec3 rotPRel) {
     return p - SPACE_REPETITION * floor((p + 0.5 * SPACE_REPETITION) * INV_SPACE_REPETITION);
 }
 
-float deKleinFast(vec3 rotCamCellPos, vec3 rotPRel, int foldingIters, float foldFactor, out float orbitTrap) {
+float deKleinSigned(vec3 rotCamCellPos, vec3 rotPRel, int foldingIters, float foldFactor, out float orbitTrap) {
     vec3 p = repeatRelative(rotCamCellPos, rotPRel);
     float scale = 1.0;
     float orb = 1e4;
@@ -101,17 +99,22 @@ float deKleinFast(vec3 rotCamCellPos, vec3 rotPRel, int foldingIters, float fold
     orbitTrap = orb;
     float lxy = length(p.xy);
     float invLenP = inversesqrt(max(dot(p, p), 1e-16));
-    return abs(0.5 * max(PARAM_MAX.w - lxy, lxy * p.z * invLenP) / scale);
+    return 0.5 * max(PARAM_MAX.w - lxy, lxy * p.z * invLenP) / scale;
 }
 
-vec3 calcNormal(vec3 rotCamCellPos, vec3 rotPRel, float eps, int iters, float foldFactor) {
+float deKleinFast(vec3 rotCamCellPos, vec3 rotPRel, int foldingIters, float foldFactor, float signMul, out float orbitTrap) {
+    float d = deKleinSigned(rotCamCellPos, rotPRel, foldingIters, foldFactor, orbitTrap) * signMul;
+    return d < 0.0 ? 0.02 : d;
+}
+
+vec3 calcNormal(vec3 rotCamCellPos, vec3 rotPRel, float eps, int iters, float foldFactor, float signMul) {
     float dummy;
     vec2 e = vec2(1.0, -1.0) * 0.57735027 * eps;
     return normalize(
-            e.xyy * deKleinFast(rotCamCellPos, rotPRel + e.xyy, iters, foldFactor, dummy) +
-            e.yyx * deKleinFast(rotCamCellPos, rotPRel + e.yyx, iters, foldFactor, dummy) +
-            e.yxy * deKleinFast(rotCamCellPos, rotPRel + e.yxy, iters, foldFactor, dummy) +
-            e.xxx * deKleinFast(rotCamCellPos, rotPRel + e.xxx, iters, foldFactor, dummy)
+            e.xyy * deKleinFast(rotCamCellPos, rotPRel + e.xyy, iters, foldFactor, signMul, dummy) +
+            e.yyx * deKleinFast(rotCamCellPos, rotPRel + e.yyx, iters, foldFactor, signMul, dummy) +
+            e.yxy * deKleinFast(rotCamCellPos, rotPRel + e.yxy, iters, foldFactor, signMul, dummy) +
+            e.xxx * deKleinFast(rotCamCellPos, rotPRel + e.xxx, iters, foldFactor, signMul, dummy)
     );
 }
 
@@ -132,35 +135,38 @@ void main() {
     float baseHitThreshold = pixelCone * qualityMult;
     int foldingIters = clamp(int(9.0 + stepVal * 0.30), 8, 15);
     float foldFactor = clamp(uFoldFactor.x + uFoldFactor.y, 1.50, 2.15);
-    float t = 0.005;
+    float startTrap;
+    float startD = deKleinSigned(rotCamCellPos, vec3(0.0), foldingIters, foldFactor, startTrap);
+    float signMul = startD < 0.0 ? -1.0 : 1.0;
+    float t = 0.002;
     int iter = 0;
     const int MAX_ITER = 135;
     bool hit = false;
     float trap = 0.0;
     for (; iter < MAX_ITER; iter++) {
         vec3 rotPRel = rotRayDir * t;
-        float d = deKleinFast(rotCamCellPos, rotPRel, foldingIters, foldFactor, trap);
+        float d = deKleinFast(rotCamCellPos, rotPRel, foldingIters, foldFactor, signMul, trap);
         if (d < baseHitThreshold * max(1e-7, t)) {
             hit = true;
             break;
         }
-        t += d * 0.85;
+        t += max(d * (signMul < 0.0 ? 0.55 : 0.85), 1e-5);
         if (t > maxDist) break;
     }
-
-    vec3 bg = vec3(0.95, 0.96, 0.98);
+    vec3 bg = signMul < 0.0 ? vec3(0.05, 0.07, 0.12) : vec3(0.95, 0.96, 0.98);
     if (hit) {
         vec3 hitRotPRel = rotRayDir * t;
         float normalEps = max(1e-6, t * pixelCone * 1.15);
-        vec3 n = calcNormal(rotCamCellPos, hitRotPRel, normalEps, foldingIters, foldFactor);
+        vec3 n = calcNormal(rotCamCellPos, hitRotPRel, normalEps, foldingIters, foldFactor, signMul);
         vec3 worldLightDir = normalize(rotateByQuat(normalize(vec3(0.55, 0.80, 0.50)), uOrientation));
         vec3 lightDir = SCENE_ROT * worldLightDir;
         float diff = max(dot(n, lightDir), 0.0);
         float fill = max(dot(n, -lightDir), 0.0) * 0.24;
+        float headLight = max(dot(n, -rotRayDir), 0.0) * exp(-t * 1.6) * 0.65;
         float rim = pow(1.0 - max(dot(n, -rotRayDir), 0.0), 3.0);
         float ao = pow(clamp(1.0 - float(iter) / float(MAX_ITER), 0.0, 1.0), 1.3);
         vec3 baseCol = palette(sqrt(trap) * 0.65 + uTime * uPalCycleSpeed);
-        vec3 col = baseCol * (0.18 + 0.72 * diff + fill) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
+        vec3 col = baseCol * (0.18 + 0.72 * diff + fill + headLight) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
         float fog = exp(-t * 0.022);
         outColor = vec4(mix(bg, col, fog), 1.0);
     } else {

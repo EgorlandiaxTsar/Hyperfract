@@ -1,6 +1,5 @@
 #version 450
 layout(location = 0) out vec4 outColor;
-
 layout(std140, binding = 0) uniform UBO3D {
     vec2 uResolution;
     float uTime;
@@ -21,7 +20,6 @@ layout(std140, binding = 0) uniform UBO3D {
     vec3 uPalC;
     vec3 uPalD;
 };
-
 const float CELL_SPACING = 10.0;
 const float INV_CELL_SPACING = 1.0 / 10.0;
 const float BOX_HALF_SIZE = 3.0;
@@ -80,12 +78,18 @@ float sdBox(vec3 p, float b) {
     return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
 }
 
-float makeHoles(vec3 p, float h) {
-    p = min(abs(p) - h, 0.0);
-    return max(max(-max(p.z, p.y), -max(p.x, p.z)), -max(p.x, p.y));
+float sdCrossSigned(vec3 p, float h) {
+    vec3 a = abs(p);
+    vec2 dxy2 = a.xy - h;
+    float dxy = length(max(dxy2, 0.0)) + min(max(dxy2.x, dxy2.y), 0.0);
+    vec2 dyz2 = a.yz - h;
+    float dyz = length(max(dyz2, 0.0)) + min(max(dyz2.x, dyz2.y), 0.0);
+    vec2 dzx2 = a.zx - h;
+    float dzx = length(max(dzx2, 0.0)) + min(max(dzx2.x, dzx2.y), 0.0);
+    return -min(dxy, min(dyz, dzx));
 }
 
-float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio, bool hasTwist, mat3 rotMat, out float orbitTrap) {
+float deMengerSigned(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio, bool hasTwist, mat3 rotMat, out float orbitTrap) {
     vec3 p = repeatRelative(camCellPos, pRel);
     float outerBox = sdBox(p, BOX_HALF_SIZE);
     if (outerBox > 0.15) {
@@ -94,7 +98,7 @@ float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio
     }
     vec3 q = p * INV_BOX_HALF_SIZE;
     float h = holeRatio;
-    float holes = makeHoles(q, h);
+    float holes = sdCrossSigned(q, h);
     float scale = h;
     orbitTrap = 1e10;
     if (hasTwist) {
@@ -104,7 +108,7 @@ float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio
             q = rotMat * q - vec3(twoScale);
             vec3 folded = q - twoScale * floor((q + vec3(scale)) * invTwoScale);
             orbitTrap = min(orbitTrap, dot(folded, folded));
-            float subHole = makeHoles(folded, h * scale);
+            float subHole = sdCrossSigned(folded, h * scale);
             holes = max(holes, subHole);
             scale *= h;
         }
@@ -115,7 +119,7 @@ float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio
             q -= vec3(twoScale);
             vec3 folded = q - twoScale * floor((q + vec3(scale)) * invTwoScale);
             orbitTrap = min(orbitTrap, dot(folded, folded));
-            float subHole = makeHoles(folded, h * scale);
+            float subHole = sdCrossSigned(folded, h * scale);
             holes = max(holes, subHole);
             scale *= h;
         }
@@ -123,14 +127,18 @@ float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio
     return max(outerBox, holes * BOX_HALF_SIZE);
 }
 
-vec3 calcNormal(vec3 camCellPos, vec3 pRel, float eps, int iters, float holeRatio, bool hasTwist, mat3 rotMat) {
+float deMengerFast(vec3 camCellPos, vec3 pRel, int fractalIters, float holeRatio, bool hasTwist, mat3 rotMat, float signMul, out float orbitTrap) {
+    return deMengerSigned(camCellPos, pRel, fractalIters, holeRatio, hasTwist, rotMat, orbitTrap) * signMul;
+}
+
+vec3 calcNormal(vec3 camCellPos, vec3 pRel, float eps, int iters, float holeRatio, bool hasTwist, mat3 rotMat, float signMul) {
     float dummy;
     vec2 e = vec2(1.0, -1.0) * 0.57735027 * eps;
     return normalize(
-            e.xyy * deMengerFast(camCellPos, pRel + e.xyy, iters, holeRatio, hasTwist, rotMat, dummy) +
-            e.yyx * deMengerFast(camCellPos, pRel + e.yyx, iters, holeRatio, hasTwist, rotMat, dummy) +
-            e.yxy * deMengerFast(camCellPos, pRel + e.yxy, iters, holeRatio, hasTwist, rotMat, dummy) +
-            e.xxx * deMengerFast(camCellPos, pRel + e.xxx, iters, holeRatio, hasTwist, rotMat, dummy)
+            e.xyy * deMengerFast(camCellPos, pRel + e.xyy, iters, holeRatio, hasTwist, rotMat, signMul, dummy) +
+            e.yyx * deMengerFast(camCellPos, pRel + e.yyx, iters, holeRatio, hasTwist, rotMat, signMul, dummy) +
+            e.yxy * deMengerFast(camCellPos, pRel + e.yxy, iters, holeRatio, hasTwist, rotMat, signMul, dummy) +
+            e.xxx * deMengerFast(camCellPos, pRel + e.xxx, iters, holeRatio, hasTwist, rotMat, signMul, dummy)
     );
 }
 
@@ -158,51 +166,37 @@ void main() {
             0.0, ct,  st,
             0.0, -st, ct
     );
-    float t = 0.0;
+    float startTrap;
+    float startD = deMengerSigned(camCellPos, vec3(0.0), fractalIters, holeRatio, hasTwist, rotMat, startTrap);
+    float signMul = startD < 0.0 ? -1.0 : 1.0;
+    float t = 0.002;
     int iter = 0;
     const int MAX_ITER = 115;
     bool hit = false;
     float trap = 0.0;
-    float startD = deMengerFast(camCellPos, vec3(0.0), fractalIters, holeRatio, hasTwist, rotMat, trap);
-    if (startD <= -1e-6) {
-        vec3 accumCol = vec3(0.0);
-        float accumAlpha = 0.0;
-        float interiorStep = 0.08 * exp(-clamp(stepVal, 0.0, 20.0) * 0.45);
-        for (int s = 0; s < 32; s++) {
-            t += interiorStep;
-            float d = deMengerFast(camCellPos, rayDir * t, fractalIters, holeRatio, hasTwist, rotMat, trap);
-            float layerDensity = exp(-abs(d) * 140.0) * 0.14;
-            vec3 sampleCol = palette(sqrt(trap) * 1.6 + t * 1.4 + uTime * 0.03);
-            accumCol += (1.0 - accumAlpha) * sampleCol * layerDensity;
-            accumAlpha += (1.0 - accumAlpha) * layerDensity;
-            if (accumAlpha > 0.96) break;
-        }
-        vec3 coreBg = vec3(0.06, 0.09, 0.16);
-        outColor = vec4(mix(coreBg, accumCol, accumAlpha), 1.0);
-        return;
-    }
     for (; iter < MAX_ITER; iter++) {
         vec3 pRel = rayDir * t;
-        float d = deMengerFast(camCellPos, pRel, fractalIters, holeRatio, hasTwist, rotMat, trap);
+        float d = deMengerFast(camCellPos, pRel, fractalIters, holeRatio, hasTwist, rotMat, signMul, trap);
         if (d < baseHitThreshold * max(1e-7, t)) {
             hit = true;
             break;
         }
-        t += d * (hasTwist ? 0.85 : 0.95);
+        t += max(d * (signMul < 0.0 ? 0.55 : (hasTwist ? 0.85 : 0.95)), 1e-5);
         if (t > maxDist) break;
     }
-    vec3 bg = vec3(0.95, 0.96, 0.98);
+    vec3 bg = signMul < 0.0 ? vec3(0.05, 0.07, 0.12) : vec3(0.95, 0.96, 0.98);
     if (hit) {
         vec3 hitPRel = rayDir * t;
         float normalEps = max(1e-6, t * pixelCone * 1.1);
-        vec3 n = calcNormal(camCellPos, hitPRel, normalEps, fractalIters, holeRatio, hasTwist, rotMat);
+        vec3 n = calcNormal(camCellPos, hitPRel, normalEps, fractalIters, holeRatio, hasTwist, rotMat, signMul);
         vec3 lightDir = normalize(rotateByQuat(normalize(vec3(0.55, 0.80, 0.50)), uOrientation));
         float diff = max(dot(n, lightDir), 0.0);
         float fill = max(dot(n, -lightDir), 0.0) * 0.24;
+        float headLight = max(dot(n, -rayDir), 0.0) * exp(-t * 1.4) * 0.65;
         float rim = pow(1.0 - max(dot(n, -rayDir), 0.0), 3.0);
         float ao = pow(clamp(1.0 - float(iter) / float(MAX_ITER), 0.0, 1.0), 1.3);
         vec3 baseCol = palette(sqrt(trap) * 1.6 + uTime * uPalCycleSpeed);
-        vec3 col = baseCol * (0.18 + 0.72 * diff + fill) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
+        vec3 col = baseCol * (0.18 + 0.72 * diff + fill + headLight) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
         float fog = exp(-t * 0.018);
         outColor = vec4(mix(bg, col, fog), 1.0);
     } else {

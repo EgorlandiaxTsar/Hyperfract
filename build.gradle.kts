@@ -96,7 +96,8 @@ tasks.run {
         listOf("--enable-native-access=ALL-UNNAMED") +
                 if (mac) listOf(
                     "-Dorg.lwjgl.vulkan.libname=/usr/local/lib/libvulkan.1.dylib",
-                    "-XstartOnFirstThread"
+                    "-XstartOnFirstThread",
+                    "-Xdock:icon=src/main/resources/icon.png"
                 ) else emptyList()
     )
 }

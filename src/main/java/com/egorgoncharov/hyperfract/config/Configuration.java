@@ -24,6 +24,7 @@ import java.util.function.Function;
 @JsonRootName("hyperfract")
 @Slf4j
 public final class Configuration {
+    private int maxFps = 60;
     private Map<String, Map<Integer, Class<? extends Renderer>>> graphicsMapping = new LinkedHashMap<>();
     private Map<String, PaletteConfig> palettes = new LinkedHashMap<>();
     private ControlsConfig controls = new ControlsConfig();

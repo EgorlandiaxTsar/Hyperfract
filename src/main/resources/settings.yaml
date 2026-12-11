@@ -1,4 +1,5 @@
 hyperfract:
+  max-fps: 60
   graphics-mapping:
     windows:
 #      1: "com.egorgoncharov.hyperfract.rendering.renderer.MockRenderer"
@@ -92,6 +93,17 @@ hyperfract:
         gamma: 1.15
         cycle-speed: 0.04
 
+    cosine-bioluminescent:
+      strategy: "com.egorgoncharov.hyperfract.rendering.palette.CosinePaletteStrategy"
+      parameters:
+        a: "0x4D5980"
+        b: "0x4D4059"
+        c: "0xFFFFFF"
+        d: "0x400026"
+        gamma: 1.05
+        cycle-speed: 0.03
+
+
   controls:
     reset: R
     bidimensional:
@@ -113,7 +125,7 @@ hyperfract:
       fov-modifier: F
     fractals:
       "com.egorgoncharov.hyperfract.fractal.bidimensional.MandelbrotFractal":
-        palette: cosine-cyberpunk
+        palette: cosine-solar-flare
         activation-key: Shift+1
         x: 0
         y: 0
@@ -121,7 +133,7 @@ hyperfract:
         zoom: 0.1
 
       "com.egorgoncharov.hyperfract.fractal.bidimensional.KleinFractal2D":
-        palette: cosine-sunset
+        palette: cosine-aurora
         activation-key: Shift+2
         x: 0
         y: 0
@@ -141,7 +153,7 @@ hyperfract:
         zoom: 0.1
 
       "com.egorgoncharov.hyperfract.fractal.bidimensional.JuliaFractal":
-        palette: cosine-rainbow
+        palette: cosine-sunset
         activation-key: Shift+4
         x: 0
         y: 0
@@ -153,7 +165,7 @@ hyperfract:
         morph-modifier: Shift
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MandelbulbFractal":
-        palette: cosine-solar-flare
+        palette: cosine-rainbow
         activation-key: Shift+5
         x: 300
         y: 0
@@ -168,7 +180,7 @@ hyperfract:
         power-modifier: X
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.KleinFractal3D":
-        palette: cosine-aurora
+        palette: cosine-royal-gold
         activation-key: Shift+6
         x: 0
         y: 250
@@ -183,7 +195,7 @@ hyperfract:
         fold-modifier: X
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.MengerFractal":
-        palette: cosine-royal-gold
+        palette: cosine-cyberpunk
         activation-key: Shift+7
         x: 0
         y: 0
@@ -199,15 +211,37 @@ hyperfract:
         hole-modifier: X
         twist-modifier: Z
 
-      "com.egorgoncharov.hyperfract.fractal.bidimensional.PlaygroundFractal2D":
+      "com.egorgoncharov.hyperfract.fractal.tridimensional.QuaternionJuliaFractal":
         activation-key: Shift+8
+        palette: cosine-bioluminescent
+        x: 0
+        y: 0
+        z: 2.6
+        alpha: 0
+        beta: 0
+        theta: 0
+        fov: 85
+        max-ray-distance: 50
+        step: 1
+        cx: -0.125
+        cy: -0.256
+        cz: 0.847
+        cw: 0.0895
+        slice-w: 0.2
+        morph-sensitivity: 0.015
+        morph-modifier: X
+        hyper-modifier: C
+        slice-modifier: Z
+
+      "com.egorgoncharov.hyperfract.fractal.bidimensional.PlaygroundFractal2D":
+        activation-key: Ctrl+1
         x: 0
         y: 0
         rotation: 0
         zoom: 0.1
 
       "com.egorgoncharov.hyperfract.fractal.tridimensional.PlaygroundFractal3D":
-        activation-key: Shift+9
+        activation-key: Ctrl+2
         x: 0
         y: 0
         z: 0

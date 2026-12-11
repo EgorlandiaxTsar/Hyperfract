@@ -52,7 +52,7 @@ public abstract class AbstractFractal<T extends ViewState> implements Fractal<T>
                     T snapshot = currentState.get();
                     if (snapshot != null) MainThreadDispatcher.runOnMainThread(() -> renderingRouter.routeState(currentState.get()));
                 }
-                LockSupport.parkNanos(16_000_000L); // ~60 Hz max TODO: ! Make modifiable
+                LockSupport.parkNanos(1_000_000_000L / Math.max(1, configuration.getMaxFps()));
             }
         });
         log.info("Starting {} fractal", getClass());

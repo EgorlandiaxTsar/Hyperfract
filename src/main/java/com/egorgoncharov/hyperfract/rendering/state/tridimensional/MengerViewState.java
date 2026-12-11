@@ -73,4 +73,3 @@ public class MengerViewState extends ViewState3D implements PaletteSupport<Cosin
         dumpPaletteBytes(writer);
     }
 }
-

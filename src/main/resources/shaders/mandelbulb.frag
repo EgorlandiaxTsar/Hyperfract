@@ -1,6 +1,5 @@
 #version 450
 layout(location = 0) out vec4 outColor;
-
 layout(std140, binding = 0) uniform UBO3D {
     vec2 uResolution;
     float uTime;
@@ -20,7 +19,6 @@ layout(std140, binding = 0) uniform UBO3D {
     vec3 uPalC;
     vec3 uPalD;
 };
-
 const float CELL_SPACING = 3.6;
 const float INV_CELL_SPACING = 1.0 / 3.6;
 
@@ -77,8 +75,12 @@ float deMandelbulbPow8(vec3 c, int fractalIters, out float orbitTrap) {
     float dr = 1.0;
     float r2 = dot(z, z);
     orbitTrap = 1e10;
+    bool escaped = false;
     for (int i = 0; i < fractalIters; i++) {
-        if (r2 > 4.0) break;
+        if (r2 > 4.0) {
+            escaped = true;
+            break;
+        }
         float r = sqrt(r2);
         orbitTrap = min(orbitTrap, r);
         float r4 = r2 * r2;
@@ -96,6 +98,9 @@ float deMandelbulbPow8(vec3 c, int fractalIters, out float orbitTrap) {
         z.z = c.z - 8.0 * y * k4 * (x4 * x4 - 28.0 * x4 * x2 * z2 + 70.0 * x4 * z4 - 28.0 * x2 * z2 * z4 + z4 * z4) * k1 * k2;
         r2 = dot(z, z);
     }
+    if (!escaped) {
+        return -1.0;
+    }
     float r = sqrt(r2);
     return 0.5 * log(max(r, 1.00001)) * r / dr;
 }
@@ -105,10 +110,12 @@ float deMandelbulbGeneral(vec3 c, int fractalIters, float power, out float orbit
     float dr = 1.0;
     float r = 0.0;
     orbitTrap = 1e10;
+    bool escaped = false;
     for (int i = 0; i < fractalIters; i++) {
         float r2 = dot(z, z);
         if (r2 > 4.0) {
             r = sqrt(r2);
+            escaped = true;
             break;
         }
         r = sqrt(r2);
@@ -122,30 +129,38 @@ float deMandelbulbGeneral(vec3 c, int fractalIters, float power, out float orbit
         float sinTheta = sin(theta);
         z = zr * vec3(sinTheta * cos(phi), sinTheta * sin(phi), cos(theta)) + c;
     }
+    if (!escaped) {
+        return -1.0;
+    }
     return 0.5 * log(max(r, 1.00001)) * r / dr;
 }
 
-float deMandelbulbFast(vec3 camCellPos, vec3 pRel, int fractalIters, float power, bool isPow8, out float orbitTrap) {
+float deMandelbulbRaw(vec3 camCellPos, vec3 pRel, int fractalIters, float power, bool isPow8, out float orbitTrap) {
     vec3 c = repeatRelative(camCellPos, pRel);
     float r2 = dot(c, c);
     if (r2 > 1.8225) {
         orbitTrap = 0.0;
         return sqrt(r2) - 1.35 + 0.05;
     }
-    if (isPow8) {
-        return deMandelbulbPow8(c, fractalIters, orbitTrap);
-    }
-    return deMandelbulbGeneral(c, fractalIters, power, orbitTrap);
+    return isPow8 ? deMandelbulbPow8(c, fractalIters, orbitTrap) : deMandelbulbGeneral(c, fractalIters, power, orbitTrap);
 }
 
-vec3 calcNormal(vec3 camCellPos, vec3 pRel, float eps, int iters, float power, bool isPow8) {
+float deMandelbulbFast(vec3 camCellPos, vec3 pRel, int fractalIters, float power, bool isPow8, float signMul, out float orbitTrap) {
+    float d = deMandelbulbRaw(camCellPos, pRel, fractalIters, power, isPow8, orbitTrap);
+    if (signMul < 0.0) {
+        return d < 0.0 ? 0.025 : -d;
+    }
+    return d;
+}
+
+vec3 calcNormal(vec3 camCellPos, vec3 pRel, float eps, int iters, float power, bool isPow8, float signMul) {
     float dummy;
     vec2 e = vec2(1.0, -1.0) * 0.57735027 * eps;
     return normalize(
-            e.xyy * deMandelbulbFast(camCellPos, pRel + e.xyy, iters, power, isPow8, dummy) +
-            e.yyx * deMandelbulbFast(camCellPos, pRel + e.yyx, iters, power, isPow8, dummy) +
-            e.yxy * deMandelbulbFast(camCellPos, pRel + e.yxy, iters, power, isPow8, dummy) +
-            e.xxx * deMandelbulbFast(camCellPos, pRel + e.xxx, iters, power, isPow8, dummy)
+            e.xyy * deMandelbulbFast(camCellPos, pRel + e.xyy, iters, power, isPow8, signMul, dummy) +
+            e.yyx * deMandelbulbFast(camCellPos, pRel + e.yyx, iters, power, isPow8, signMul, dummy) +
+            e.yxy * deMandelbulbFast(camCellPos, pRel + e.yxy, iters, power, isPow8, signMul, dummy) +
+            e.xxx * deMandelbulbFast(camCellPos, pRel + e.xxx, iters, power, isPow8, signMul, dummy)
     );
 }
 
@@ -167,56 +182,41 @@ void main() {
     float power = clamp(uPower.x + uPower.y, 2.0, 24.0);
     bool isPow8 = (abs(power - 8.0) < 1e-4);
     float invLogPower = 1.0 / log(max(2.0, power));
-    float t = 0.0;
+    float startTrap;
+    float startD = deMandelbulbRaw(camCellPos, vec3(0.0), maxIters, power, isPow8, startTrap);
+    float signMul = startD < 0.0 ? -1.0 : 1.0;
+    float t = 0.002;
     int iter = 0;
     const int MAX_ITER = 120;
     bool hit = false;
     float trap = 0.0;
     int hitIters = maxIters;
-    float startD = deMandelbulbFast(camCellPos, vec3(0.0), maxIters, power, isPow8, trap);
-    if (startD <= 1e-8) {
-        vec3 accumCol = vec3(0.0);
-        float accumAlpha = 0.0;
-        float interiorStep = 0.06 * exp(-clamp(stepVal, 0.0, 24.0) * 0.65);
-        for (int s = 0; s < 32; s++) {
-            t += interiorStep;
-            float d = deMandelbulbFast(camCellPos, rayDir * t, maxIters, power, isPow8, trap);
-            float layerDensity = exp(-abs(d) * 180.0) * 0.14;
-            vec3 sampleCol = palette(trap * 1.4 + t * 1.8 + uTime * 0.03);
-            accumCol += (1.0 - accumAlpha) * sampleCol * layerDensity;
-            accumAlpha += (1.0 - accumAlpha) * layerDensity;
-            if (accumAlpha > 0.96) break;
-        }
-        vec3 coreBg = vec3(0.06, 0.09, 0.16);
-        outColor = vec4(mix(coreBg, accumCol, accumAlpha), 1.0);
-        return;
-    }
-
     for (; iter < MAX_ITER; iter++) {
         vec3 pRel = rayDir * t;
         float pixelSizeAtT = max(1e-7, t * pixelCone);
         int lodIters = clamp(int(-log(pixelSizeAtT) * invLogPower) + 2, 7, maxIters);
-        float d = deMandelbulbFast(camCellPos, pRel, lodIters, power, isPow8, trap);
+        float d = deMandelbulbFast(camCellPos, pRel, lodIters, power, isPow8, signMul, trap);
         if (d < baseHitThreshold * max(1e-7, t)) {
             hit = true;
             hitIters = lodIters;
             break;
         }
-        t += d * 0.9;
+        t += max(d * (signMul < 0.0 ? 0.5 : 0.9), 1e-5);
         if (t > maxDist) break;
     }
-    vec3 bg = vec3(0.95, 0.96, 0.98);
+    vec3 bg = signMul < 0.0 ? vec3(0.05, 0.07, 0.12) : vec3(0.95, 0.96, 0.98);
     if (hit) {
         vec3 hitPRel = rayDir * t;
         float normalEps = max(1e-6, t * pixelCone * 1.2);
-        vec3 n = calcNormal(camCellPos, hitPRel, normalEps, hitIters, power, isPow8);
+        vec3 n = calcNormal(camCellPos, hitPRel, normalEps, hitIters, power, isPow8, signMul);
         vec3 lightDir = normalize(rotateByQuat(normalize(vec3(0.50, 0.80, 0.60)), uOrientation));
         float diff = max(dot(n, lightDir), 0.0);
         float fill = max(dot(n, -lightDir), 0.0) * 0.22;
+        float headLight = max(dot(n, -rayDir), 0.0) * exp(-t * 1.8) * 0.65;
         float rim = pow(1.0 - max(dot(n, -rayDir), 0.0), 3.0);
         float ao = pow(clamp(1.0 - float(iter) / float(MAX_ITER), 0.0, 1.0), 1.3);
         vec3 baseCol = palette(trap * 0.85 + uTime * uPalCycleSpeed);
-        vec3 col = baseCol * (0.18 + 0.72 * diff + fill) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
+        vec3 col = baseCol * (0.18 + 0.72 * diff + fill + headLight) * (0.25 + 0.75 * ao) + vec3(0.16, 0.18, 0.22) * rim * ao;
         float fog = exp(-t * 0.04);
         outColor = vec4(mix(bg, col, fog), 1.0);
     } else {
