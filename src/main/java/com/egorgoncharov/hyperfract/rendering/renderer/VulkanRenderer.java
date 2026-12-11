@@ -24,6 +24,10 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.lwjgl.glfw.GLFW.glfwGetTime;
@@ -297,25 +301,47 @@ public class VulkanRenderer implements Renderer {
                 .sType(VK_STRUCTURE_TYPE_APPLICATION_INFO)
                 .pApplicationName(stack.UTF8("Hyperfract"))
                 .apiVersion(VK_API_VERSION_1_4);
+
+        IntBuffer extCount = stack.mallocInt(1);
+        vkEnumerateInstanceExtensionProperties((ByteBuffer) null, extCount, null);
+        VkExtensionProperties.Buffer availableExts = VkExtensionProperties.malloc(extCount.get(0), stack);
+        vkEnumerateInstanceExtensionProperties((ByteBuffer) null, extCount, availableExts);
+
+        boolean hasPortabilityEnum = false;
+        for (int i = 0; i < availableExts.capacity(); i++) {
+            if (VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME.equals(availableExts.get(i).extensionNameString())) {
+                hasPortabilityEnum = true;
+                break;
+            }
+        }
+
         PointerBuffer glfwExtensions = GLFWVulkan.glfwGetRequiredInstanceExtensions();
-        int extraExtensions = 1 + (enableValidation ? 1 : 0);
+        int extraExtensions = (hasPortabilityEnum ? 1 : 0) + (enableValidation ? 1 : 0);
         PointerBuffer extensions = stack.mallocPointer(glfwExtensions.remaining() + extraExtensions);
         extensions.put(glfwExtensions);
-        extensions.put(stack.UTF8(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME));
-        if (enableValidation) extensions.put(stack.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
+        if (hasPortabilityEnum) {
+            extensions.put(stack.UTF8(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME));
+        }
+        if (enableValidation) {
+            extensions.put(stack.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
+        }
         extensions.flip();
+
         VkInstanceCreateInfo instInfo = VkInstanceCreateInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
                 .pApplicationInfo(appInfo)
                 .ppEnabledExtensionNames(extensions)
-                .flags(VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR);
+                .flags(hasPortabilityEnum ? VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR : 0);
+
         if (enableValidation) {
             instInfo.ppEnabledLayerNames(stack.pointers(stack.UTF8(VALIDATION_LAYER)));
         }
+
         PointerBuffer pInst = stack.mallocPointer(1);
         checkVk(vkCreateInstance(instInfo, null, pInst), "vkCreateInstance");
         instance = new VkInstance(pInst.get(0), instInfo);
     }
+
 
     private void setupDebugMessenger(MemoryStack stack) {
         VkDebugUtilsMessengerCreateInfoEXT info = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack)

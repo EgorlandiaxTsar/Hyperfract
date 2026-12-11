@@ -1,0 +1,273 @@
+name: Build & Publish Cross-Platform Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: Hyperfract
+  MAIN_CLASS: com.egorgoncharov.hyperfract.Main
+  VENDOR: Egor Goncharov
+  ICON_PNG: src/main/resources/icon/logo.png
+
+jobs:
+  build-jar:
+    name: Build Cross-Platform Shadow JAR
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve Version
+        id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Shadow JAR
+        run: ./gradlew shadowJar --no-daemon
+
+      - name: Stage Fat JAR
+        run: |
+          mkdir -p dist/input
+          JAR_FILE=$(find build/libs -maxdepth 1 -name "*-all.jar" | head -n 1)
+          cp "$JAR_FILE" "dist/input/${{ env.APP_NAME }}-${{ steps.ver.outputs.version }}.jar"
+
+      - name: Upload Staged JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperfract-jar
+          path: dist/input/*.jar
+
+  package-macos:
+    name: Package macOS (.dmg)
+    needs: build-jar
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Download Fat JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: hyperfract-jar
+          path: dist/input
+
+      - name: Generate macOS .icns Icon
+        run: |
+          mkdir -p build/icons/icon.iconset
+          sips -z 16 16     "$ICON_PNG" --out build/icons/icon.iconset/icon_16x16.png
+          sips -z 32 32     "$ICON_PNG" --out build/icons/icon.iconset/icon_16x16@2x.png
+          sips -z 32 32     "$ICON_PNG" --out build/icons/icon.iconset/icon_32x32.png
+          sips -z 64 64     "$ICON_PNG" --out build/icons/icon.iconset/icon_32x32@2x.png
+          sips -z 128 128   "$ICON_PNG" --out build/icons/icon.iconset/icon_128x128.png
+          sips -z 256 256   "$ICON_PNG" --out build/icons/icon.iconset/icon_128x128@2x.png
+          sips -z 256 256   "$ICON_PNG" --out build/icons/icon.iconset/icon_256x256.png
+          cp "$ICON_PNG"    build/icons/icon.iconset/icon_256x256@2x.png
+          cp "$ICON_PNG"    build/icons/icon.iconset/icon_512x512.png
+          iconutil -c icns build/icons/icon.iconset -o build/icons/logo.icns
+
+      - name: Build & Ad-Hoc Sign macOS App Image + DMG
+        run: |
+          VERSION="${{ needs.build-jar.outputs.version }}"
+          mkdir -p dist/release
+          jpackage \
+            --type app-image \
+            --name "$APP_NAME" \
+            --app-version "$VERSION" \
+            --vendor "$VENDOR" \
+            --input dist/input \
+            --main-jar "${APP_NAME}-${VERSION}.jar" \
+            --main-class "$MAIN_CLASS" \
+            --icon build/icons/logo.icns \
+            --java-options "-XstartOnFirstThread" \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
+            --dest dist/macos
+
+          codesign --force --deep --sign - "dist/macos/${APP_NAME}.app"
+          hdiutil create -volname "$APP_NAME" -srcfolder "dist/macos/${APP_NAME}.app" -ov -format UDZO "dist/release/${APP_NAME}-${VERSION}-macos-arm64.dmg"
+
+      - name: Upload macOS Release Asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/release/*.dmg
+
+  package-windows:
+    name: Package Windows (.exe with Console)
+    needs: build-jar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Download Fat JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: hyperfract-jar
+          path: dist/input
+
+      - name: Generate Windows .ico Icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/icons | Out-Null
+          magick "$env:ICON_PNG" -define icon:auto-resize=256,128,64,48,32,16 build/icons/logo.ico
+
+      - name: Build Windows .exe Installer
+        shell: pwsh
+        run: |
+          $VERSION = "${{ needs.build-jar.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          jpackage `
+            --type exe `
+            --name "$env:APP_NAME" `
+            --app-version "$VERSION" `
+            --vendor "$env:VENDOR" `
+            --input dist/input `
+            --main-jar "$($env:APP_NAME)-$($VERSION).jar" `
+            --main-class "$env:MAIN_CLASS" `
+            --icon build/icons/logo.ico `
+            --win-console `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --java-options "--enable-native-access=ALL-UNNAMED" `
+            --dest dist/release
+
+      - name: Upload Windows Release Asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/release/*.exe
+
+  package-linux:
+    name: Package Linux (.deb & Portable Executable)
+    needs: build-jar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Install Linux Packaging Tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot binutils
+
+      - name: Download Fat JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: hyperfract-jar
+          path: dist/input
+
+      - name: Build Linux .deb & Portable Executable Tarball
+        run: |
+          VERSION="${{ needs.build-jar.outputs.version }}"
+          mkdir -p dist/release build/linux
+          cat << 'EOF' > build/linux/hyperfract.desktop
+          [Desktop Entry]
+          Name=hyperfract
+          Comment=GPU-Accelerated 2D & 3D Fractal Explorer
+          Exec=/opt/hyperfract/bin/hyperfract
+          Icon=/opt/hyperfract/lib/hyperfract.png
+          Terminal=true
+          Type=Application
+          Categories=Graphics;Science;
+          EOF
+
+          jpackage \
+            --type deb \
+            --name "$APP_NAME" \
+            --app-version "$VERSION" \
+            --vendor "$VENDOR" \
+            --input dist/input \
+            --main-jar "${APP_NAME}-${VERSION}.jar" \
+            --main-class "$MAIN_CLASS" \
+            --icon "$ICON_PNG" \
+            --resource-dir build/linux \
+            --linux-shortcut \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
+            --dest dist/release
+
+          jpackage \
+            --type app-image \
+            --name "$APP_NAME" \
+            --app-version "$VERSION" \
+            --vendor "$VENDOR" \
+            --input dist/input \
+            --main-jar "${APP_NAME}-${VERSION}.jar" \
+            --main-class "$MAIN_CLASS" \
+            --icon "$ICON_PNG" \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
+            --dest dist/linux
+
+          tar -czf "dist/release/${APP_NAME}-${VERSION}-linux-x64.tar.gz" -C dist/linux "$APP_NAME"
+
+      - name: Upload Linux Release Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/release/*
+
+  publish-release:
+    name: Create GitHub Release
+    needs: [build-jar, package-macos, package-windows, package-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish Release to GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ### Installation Notes (Unsigned Binaries)
+            * **Windows:** Run `hyperfract-*.exe` (click **More info -> Run anyway** if SmartScreen prompts). Opens with a live console window for logs.
+            * **macOS (Apple Silicon):** Open the `.dmg`, drag `hyperfract` to Applications, then go to **System Settings -> Privacy & Security -> Open Anyway** (or run `xattr -cr /Applications/hyperfract.app`).
+            * **Linux:** Install the `.deb` package or extract `hyperfract-*-linux-x64.tar.gz` and run `./hyperfract/bin/hyperfract`.
+            * **Standalone JAR:** Requires Java 25+. On macOS, launch with `java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED -jar hyperfract-*.jar`.
+          files: |
+            artifacts/hyperfract-jar/*.jar
+            artifacts/release-macos/*.dmg
+            artifacts/release-windows/*.exe
+            artifacts/release-linux/*.deb
+            artifacts/release-linux/*.tar.gz

@@ -1,6 +1,7 @@
 plugins {
     id("java")
     id("application")
+    id("com.gradleup.shadow") version "9.0.0-beta4"
 }
 
 val lwjglVersion = "3.4.3"
@@ -96,8 +97,37 @@ tasks.run {
         listOf("--enable-native-access=ALL-UNNAMED") +
                 if (mac) listOf(
                     "-Dorg.lwjgl.vulkan.libname=/usr/local/lib/libvulkan.1.dylib",
-                    "-XstartOnFirstThread",
-                    "-Xdock:icon=src/main/resources/icon.png"
+                    "-XstartOnFirstThread"
                 ) else emptyList()
     )
+}
+
+val allReleaseNatives = listOf(
+    "natives-windows",
+    "natives-linux",
+    "natives-macos-arm64",
+    "natives-macos"
+)
+
+dependencies {
+    allReleaseNatives.forEach { nativeClassifier ->
+        runtimeOnly("org.lwjgl:lwjgl::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-assimp::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-glfw::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-openal::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-shaderc::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-stb::$nativeClassifier")
+        runtimeOnly("org.lwjgl:lwjgl-vma::$nativeClassifier")
+    }
+    runtimeOnly("org.lwjgl:lwjgl-vulkan::natives-macos-arm64")
+    runtimeOnly("org.lwjgl:lwjgl-vulkan::natives-macos")
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("all")
+    mergeServiceFiles()
+    manifest {
+        attributes["Main-Class"] = "com.egorgoncharov.hyperfract.Main"
+        attributes["Multi-Release"] = "true"
+    }
 }
