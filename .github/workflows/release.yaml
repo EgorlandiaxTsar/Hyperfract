@@ -246,8 +246,7 @@ jobs:
 
   publish-release:
     name: Create GitHub Release
-    needs: [build-jar, package-macos, package-windows, package-linux]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ build-jar, package-macos, package-windows, package-linux ]
     runs-on: ubuntu-latest
     steps:
       - name: Download All Artifacts
@@ -258,16 +257,18 @@ jobs:
       - name: Publish Release to GitHub
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ needs.build-jar.outputs.version }}
           generate_release_notes: true
           body: |
             ### Installation Notes (Unsigned Binaries)
-            * **Windows:** Run `hyperfract-*.exe` (click **More info -> Run anyway** if SmartScreen prompts). Opens with a live console window for logs.
-            * **macOS (Apple Silicon):** Open the `.dmg`, drag `hyperfract` to Applications, then go to **System Settings -> Privacy & Security -> Open Anyway** (or run `xattr -cr /Applications/hyperfract.app`).
-            * **Linux:** Install the `.deb` package or extract `hyperfract-*-linux-x64.tar.gz` and run `./hyperfract/bin/hyperfract`.
-            * **Standalone JAR:** Requires Java 25+. On macOS, launch with `java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED -jar hyperfract-*.jar`.
+            * **Windows:** Run `Hyperfract-*.exe` (click **More info -> Run anyway** if SmartScreen prompts). Opens with a live console window for logs.
+            * **macOS (Apple Silicon):** Open the `.dmg`, drag `Hyperfract` to Applications, then go to **System Settings -> Privacy & Security -> Open Anyway** (or run `xattr -cr /Applications/Hyperfract.app`).
+            * **Linux:** Install the `.deb` package or extract `Hyperfract-*-linux-x64.tar.gz` and run `./Hyperfract/bin/Hyperfract`.
+            * **Standalone JAR:** Requires Java 25+. On macOS, launch with `java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED -jar Hyperfract-*.jar`.
           files: |
             artifacts/hyperfract-jar/*.jar
             artifacts/release-macos/*.dmg
             artifacts/release-windows/*.exe
             artifacts/release-linux/*.deb
             artifacts/release-linux/*.tar.gz
+  
