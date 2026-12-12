@@ -3,7 +3,7 @@ package com.egorgoncharov.hyperfract.rendering.renderer;
 import com.egorgoncharov.hyperfract.compatibility.OperatingSystem;
 import com.egorgoncharov.hyperfract.compatibility.OsVersion;
 import com.egorgoncharov.hyperfract.exception.RendererException;
-import com.egorgoncharov.hyperfract.injection.annotation.GlfwWindowHandle;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectGlfwPointer;
 import com.egorgoncharov.hyperfract.injection.annotation.PlatformSupport;
 import com.egorgoncharov.hyperfract.rendering.shader.Shader;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderFormat;
@@ -24,10 +24,6 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.lwjgl.glfw.GLFW.glfwGetTime;
@@ -50,7 +46,7 @@ public class VulkanRenderer implements Renderer {
     protected static final int UBO_CAPACITY_BYTES = 65_536; // 64 KB guaranteed minimum UBO range
     protected static final String VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation";
 
-    @GlfwWindowHandle
+    @InjectGlfwPointer
     protected GlfwPointer glfwPointer;
 
     protected VkInstance instance;
@@ -94,6 +90,9 @@ public class VulkanRenderer implements Renderer {
     @Override
     public void init() throws RendererException {
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            if (!GLFWVulkan.glfwVulkanSupported()) throw new RendererException("Vulkan is not supported on this host environment (no Vulkan loader/ICD found)");
+            PointerBuffer glfwExtensions = GLFWVulkan.glfwGetRequiredInstanceExtensions();
+            if (glfwExtensions == null) throw new RendererException("GLFW failed to find required Vulkan instance extensions (no Vulkan-capable GPU driver)");
             boolean enableValidation = isValidationLayerSupported(stack);
             createInstance(stack, enableValidation);
             if (enableValidation) setupDebugMessenger(stack);

@@ -90,6 +90,7 @@ public class DIManager extends AbstractDIManager {
     protected List<Class<?>> scanJar(URL jar, String jpackage, final ClassLoader contextLoader) throws IOException, ClassNotFoundException {
         log.debug("Scanning {} inside JAR archive ({})", jpackage, jar);
         JarURLConnection connection = (JarURLConnection) jar.openConnection();
+        connection.setUseCaches(false);
         try (JarFile jarFile = connection.getJarFile(); ErrorCollector<ClassNotFoundException> errors = new ErrorCollector<>()) {
             String prefix = jpackage.endsWith("/") ? jpackage : jpackage + "/";
             List<Class<?>> classes = jarFile.stream()

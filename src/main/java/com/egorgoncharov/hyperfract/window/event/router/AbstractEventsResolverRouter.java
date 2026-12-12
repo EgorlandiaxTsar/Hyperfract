@@ -1,9 +1,9 @@
 package com.egorgoncharov.hyperfract.window.event.router;
 
 import com.egorgoncharov.hyperfract.fractal.Fractal;
-import com.egorgoncharov.hyperfract.injection.annotation.Configuration;
 import com.egorgoncharov.hyperfract.injection.annotation.FractalEventsResolvers;
-import com.egorgoncharov.hyperfract.injection.annotation.GlfwWindowHandle;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectConfiguration;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectGlfwPointer;
 import com.egorgoncharov.hyperfract.window.GlfwPointer;
 import com.egorgoncharov.hyperfract.window.event.AbstractEventsResolver;
 import lombok.Getter;
@@ -14,9 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public abstract class AbstractEventsResolverRouter {
     protected final Map<Class<? extends Fractal<?>>, Fractal<?>> fractalCache = new ConcurrentHashMap<>();
 
-    @Configuration
+    @InjectConfiguration
     protected com.egorgoncharov.hyperfract.config.Configuration configuration;
-    @GlfwWindowHandle
+    @InjectGlfwPointer
     protected GlfwPointer glfwPointer;
     @FractalEventsResolvers
     protected Map<Class<? extends Fractal<?>>, AbstractEventsResolver<?>> resolversRegistry;

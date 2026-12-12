@@ -4,6 +4,7 @@ import com.egorgoncharov.hyperfract.compatibility.HostEnvironment;
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.exception.PlatformUnsupportedException;
 import com.egorgoncharov.hyperfract.exception.RendererException;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectConfiguration;
 import com.egorgoncharov.hyperfract.rendering.renderer.Renderer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -13,7 +14,7 @@ import java.util.Objects;
 
 @Slf4j
 public class PlatformRenderingRouter extends AbstractRenderingRouter {
-    @com.egorgoncharov.hyperfract.injection.annotation.Configuration
+    @InjectConfiguration
     protected Configuration configuration;
 
     @Override

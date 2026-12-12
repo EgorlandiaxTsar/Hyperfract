@@ -2,7 +2,6 @@ package com.egorgoncharov.hyperfract.util;
 
 import com.egorgoncharov.hyperfract.exception.DIException;
 
-import java.io.File;
 import java.lang.reflect.*;
 import java.nio.file.Path;
 
@@ -35,7 +34,9 @@ public class ReflectionUtils {
     }
 
     public static String extractCanonicalClassname(String relativePath) {
-        return relativePath.substring(0, relativePath.length() - 6).replace(File.separatorChar, '.');
+        return relativePath.substring(0, relativePath.length() - 6)
+                .replace('/', '.')
+                .replace('\\', '.');
     }
 
     public static Class<?> resolveGenericType(Class<?> klass, Class<?> targetInterface) {

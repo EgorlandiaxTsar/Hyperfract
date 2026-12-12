@@ -2,8 +2,9 @@ package com.egorgoncharov.hyperfract.fractal;
 
 import com.egorgoncharov.hyperfract.MainThreadDispatcher;
 import com.egorgoncharov.hyperfract.config.Configuration;
-import com.egorgoncharov.hyperfract.injection.annotation.GlfwWindowHandle;
-import com.egorgoncharov.hyperfract.injection.annotation.RenderingRouter;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectConfiguration;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectGlfwPointer;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectRenderingRouter;
 import com.egorgoncharov.hyperfract.rendering.router.AbstractRenderingRouter;
 import com.egorgoncharov.hyperfract.rendering.shader.ShaderList;
 import com.egorgoncharov.hyperfract.rendering.state.ViewState;
@@ -24,11 +25,11 @@ public abstract class AbstractFractal<T extends ViewState> implements Fractal<T>
     private final AtomicBoolean dirty = new AtomicBoolean(true);
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    @GlfwWindowHandle
+    @InjectGlfwPointer
     protected GlfwPointer glfwPointer;
-    @com.egorgoncharov.hyperfract.injection.annotation.Configuration
+    @InjectConfiguration
     protected Configuration configuration;
-    @RenderingRouter
+    @InjectRenderingRouter
     protected AbstractRenderingRouter renderingRouter;
     @Setter
     protected T defaultView;

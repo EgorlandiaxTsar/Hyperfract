@@ -2,7 +2,8 @@ package com.egorgoncharov.hyperfract.window.event;
 
 import com.egorgoncharov.hyperfract.config.Configuration;
 import com.egorgoncharov.hyperfract.fractal.Fractal;
-import com.egorgoncharov.hyperfract.injection.annotation.GlfwWindowHandle;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectConfiguration;
+import com.egorgoncharov.hyperfract.injection.annotation.InjectGlfwPointer;
 import com.egorgoncharov.hyperfract.window.GlfwPointer;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -16,9 +17,9 @@ import static org.lwjgl.glfw.GLFW.*;
 public abstract class AbstractEventsResolver<T extends Fractal<?>> {
     protected final BitSet pressedKeys = new BitSet(512);
     protected final BitSet pressedButtons = new BitSet(16);
-    @com.egorgoncharov.hyperfract.injection.annotation.Configuration
+    @InjectConfiguration
     protected Configuration configuration;
-    @GlfwWindowHandle
+    @InjectGlfwPointer
     protected GlfwPointer glfwPointer;
 
     @Getter
